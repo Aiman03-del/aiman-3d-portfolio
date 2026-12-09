@@ -404,3 +404,10 @@ button { font-family: inherit; cursor: pointer; }
 .ov-what::before{content:none;background:none}
 .ov-what h2{text-shadow:0 2px 18px rgba(8,6,3,.9),0 1px 4px rgba(8,6,3,.95)}
 .ov-what .lede{text-shadow:0 1px 12px rgba(8,6,3,.95),0 1px 3px rgba(8,6,3,.9)}
+
+/* --- recheck fix: heading contrast over black castle (soft radial, no slab) --- */
+.ov-what::before{content:"";background:radial-gradient(ellipse 78% 46% at 50% 34%,rgba(8,10,6,.62),rgba(8,10,6,.30) 55%,rgba(8,10,6,0) 80%)}
+.ov-what h2{color:#fff}
+.ov-what .lede{color:#fff;background:rgba(8,10,6,.45);border-radius:14px;padding:10px 18px}
+.credits{font-size:13.5px;line-height:1.7;color:#ffffff;background:rgba(18,7,2,.9);border-color:rgba(255,220,180,.45);max-width:min(900px,94vw);max-height:26vh}
+@media (max-width:820px){.credits{font-size:12px;line-height:1.65;max-height:24vh}}

@@ -78,7 +78,8 @@ function StageGate({ min = 0, max = 1, children }: { min?: number; max?: number;
 const KEYS: [number, [number, number, number], [number, number, number]][] = [
   [0.0, [0, 5.0, 17], [0, 3.1, -30]], // hero hillside — tight mobile framing, less empty sky
   [0.13, [0, 5.6, 2], [0, 4.2, -36]], // approaching the chapel
-  [0.25, [0, 4.4, -38], [0, 4.2, -80]], // through the ruin, toward the hall
+  [0.25, [0, 5.4, -38], [0, 4.8, -84]], // through the church, toward the hall
+  [0.31, [0, 5.9, -53], [0, 5.5, -100]], // gliding through the hall entrance arch
   [0.37, [0, 5.6, -64], [0, 5.4, -102]], // inside the hall — selected work
   [0.5, [-1.0, 5.4, -76], [0.3, 5.6, -104]], // poster wall pan →
   [0.61, [1.0, 5.4, -76], [-0.3, 5.6, -104]], // ← poster wall pan
@@ -604,7 +605,7 @@ function MeadowGround({ mobile }: { mobile: boolean }) {
 
   const gateRef = useRef<THREE.Group>(null!);
   useFrame(() => {
-    if (gateRef.current) gateRef.current.visible = scrollStore.progress < 0.19;
+    if (gateRef.current) gateRef.current.visible = scrollStore.progress < 0.095;
   });
   return (
     <group ref={gateRef}>
@@ -697,7 +698,7 @@ function MeadowExtras({ mobile }: { mobile: boolean }) {
   }, [flower, plant, palm, lamp, mobile]);
   const gateRef = useRef<THREE.Group>(null!);
   useFrame(() => {
-    if (gateRef.current) gateRef.current.visible = scrollStore.progress < 0.19;
+    if (gateRef.current) gateRef.current.visible = scrollStore.progress < 0.095;
   });
   return (
     <group ref={gateRef}>
@@ -815,11 +816,8 @@ function Castle() {
   // model bbox 5 x 2 x 5 m centred at origin
   return (
     <group position={[0, 7, -68]} rotation={[0, -0.12, 0]}>
-      {/* hill mound under the castle */}
-      <mesh position={[0, -9.5, 0]} scale={[1, 0.32, 1]} receiveShadow>
-        <sphereGeometry args={[20, 20, 14]} />
-        <meshStandardMaterial color="#5d8448" roughness={1} />
-      </mesh>
+      {/* no mound: the flattened sphere read as a thin black slab
+          across the What-I-do frame and the camera flew into it */}
       {scene && <primitive object={scene} scale={8} />}
     </group>
   );
@@ -1004,8 +1002,8 @@ function Hall({ mobile }: { mobile: boolean }) {
     [chairModel]
   );
   const lantern = useSafeGLTF("/models/metal-lantern.glb");
-  const columns = [-11, 11];
-  const rows = [-62, -72, -82, -92, -100];
+  const columns = [-13.9, 13.9];
+  const rows = [-62, -72, -82, -92];
   const pillarClones = useMemo(
     () =>
       !pillar
@@ -1164,13 +1162,13 @@ function Hall({ mobile }: { mobile: boolean }) {
         </group>
       )}
       {chairScenes[1] && (
-        <group position={[8.8, 0, -88]} rotation={[0, 2.6, 0]} scale={2.1}>
+        <group position={[11.8, 0, -84]} rotation={[0, 2.6, 0]} scale={2.1}>
           <primitive object={chairScenes[1]} position={[0, 0.476, 0]} />
         </group>
       )}
       {/* victorian bookshelves against hall side walls */}
       {shelfScenes[0] && (
-        <group position={[14.6, 0, -70]} rotation={[0, -Math.PI / 2, 0]} scale={3.2}>
+        <group position={[15.3, 0, -66]} rotation={[0, -Math.PI / 2, 0]} scale={3.2}>
           <primitive object={shelfScenes[0]} />
         </group>
       )}
@@ -1184,7 +1182,7 @@ function Hall({ mobile }: { mobile: boolean }) {
         const cols = mobile ? 3 : 5;
         const col = i % cols;
         const row = Math.floor(i / cols);
-        const x = mobile ? -2.35 + col * 2.35 : -11.6 + col * 5.8;
+        const x = mobile ? -2.35 + col * 2.35 : -10.4 + col * 5.2;
         const y = mobile ? 9.85 - row * 2.82 : row === 0 ? 7.6 : 3.6;
         const pw = mobile ? 1.95 : 3.1;
         const ph = mobile ? 2.6 : 4.35;
@@ -1549,18 +1547,7 @@ function Airplane() {
     <group ref={group} position={[-1.6, 18.2, -206]}>
       {/* model bounds centred via offset (span 19.8, length 20.8, scaled 0.55) */}
       {plane && <primitive object={plane} position={[0, -1.5, 2.4]} scale={0.45} />}
-      {/* soft contrails trailing the wings */}
-      {[-2.6, 2.6].map((x) => (
-        <mesh key={x} position={[x, -0.6, 8]} rotation={[Math.PI / 2, 0, 0]}>
-          <cylinderGeometry args={[0.1, 0.55, 12, 10, 1, true]} />
-          <meshBasicMaterial
-            color="#fff4e4"
-            transparent
-            opacity={0.32}
-            depthWrite={false}
-          />
-        </mesh>
-      ))}
+      {/* contrails removed: open cylinders read as transparent rectangles */}
       {/* warm sunset rim light */}
       <pointLight position={[-14, 6, 10]} intensity={260} distance={70} decay={1.8} color="#ffab66" />
     </group>
@@ -1740,7 +1727,7 @@ export default function Scene({ mobile }: { mobile: boolean }) {
         <>
           <Group label="meadow-ground"><MeadowGround mobile={mobile} /></Group>
           <Group label="meadow"><MeadowExtras mobile={mobile} /></Group>
-          <StageGate max={0.19}><Group label="benches"><Benches /></Group></StageGate>
+          <StageGate max={0.095}><Group label="benches"><Benches /></Group></StageGate>
         </>
       )}
       {stage >= 2 && <Group label="hall"><Hall mobile={mobile} /></Group>}
