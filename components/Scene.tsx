@@ -175,9 +175,93 @@ function seeded(seed: number) {
 /* ------------------------------------------------------------------ */
 /* Landscape: hills, ground, path, trees, petals                       */
 /* ------------------------------------------------------------------ */
+function DaySky() {
+  /* User's forest-clearing skybox (CC BY 4.0 by Luis Vidal),
+     optimised 912 KB -> 113 KB. Day backdrop for hero/what-I-do,
+     fades out into hall/night/sunset scenes. */
+  const sky = useGLTF("/models/day-skybox.glb");
+  const mats = useRef<THREE.MeshBasicMaterial[]>([]);
+  const scene = useMemo(() => {
+    const clone = sky.scene.clone(true);
+    mats.current = [];
+    clone.traverse((o) => {
+      if ((o as THREE.Mesh).isMesh) {
+        const src = (o as THREE.Mesh).material as THREE.MeshStandardMaterial;
+        const mat = new THREE.MeshBasicMaterial({
+          map: src.map ?? undefined,
+          side: THREE.DoubleSide,
+          transparent: true,
+          opacity: 1,
+          depthWrite: false,
+          fog: false,
+        });
+        (o as THREE.Mesh).material = mat;
+        mats.current.push(mat);
+        o.renderOrder = -11;
+      }
+    });
+    return clone;
+  }, [sky]);
+  useFrame(() => {
+    const p = scrollStore.progress;
+    const fade = THREE.MathUtils.clamp((0.34 - p) / 0.1, 0, 1);
+    for (const m of mats.current) m.opacity = fade;
+  });
+  // model sphere radius 30 -> scale to enclose the day scenes
+  return <primitive object={scene} position={[0, 4, -42]} scale={5.2} />;
+}
+
 function Landscape({ mobile }: { mobile: boolean }) {
-  const tree = useGLTF("/models/cherry-tree.glb");
+  /* User's tileable grass texture (CC BY 4.0 by Aartee, extracted from
+     "Generic grass" GLB, 512px WebP) as the grass floor. */
+  const [grassMap, grassNormal] = useTexture([
+    "/textures/grass-ground.webp",
+    "/textures/grass-ground-normal.webp",
+  ]);
+  const hillGrassMap = useMemo(() => {
+    const t = grassMap.clone();
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(26, 13);
+    t.needsUpdate = true;
+    return t;
+  }, [grassMap]);
+  useMemo(() => {
+    for (const tex of [grassMap, grassNormal]) {
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(64, 64);
+      tex.anisotropy = 8;
+    }
+    grassMap.colorSpace = THREE.SRGBColorSpace;
+    hillGrassMap.colorSpace = THREE.SRGBColorSpace;
+  }, [grassMap, grassNormal, hillGrassMap]);
   const sakura = useGLTF("/models/sakura-tree.glb");
+  /* User's pine (CC BY 4.0 by Wersaus33), optimised 127 KB -> 46 KB */
+  const pine = useGLTF("/models/pine-tree.glb");
+  const pineClones = useMemo(() => {
+    const rand = seeded(31337);
+    const spots: [number, number][] = [
+      [-19, 14], [21, 12], [-23, -6], [24, -18], [-18, -24], [20, -30],
+      [-26, -38], [27, -46], [-15, -44], [14, -54], [-30, -16], [31, -34],
+      [-34, -52], [36, -58], [-12, 18], [13, 17],
+    ];
+    return spots.map(([x, z]) => {
+      const clone = pine.scene.clone(true);
+      clone.traverse((o) => {
+        if ((o as THREE.Mesh).isMesh) {
+          o.castShadow = true;
+          o.receiveShadow = true;
+          const mat = (o as THREE.Mesh).material as THREE.MeshStandardMaterial;
+          if (mat) { mat.alphaTest = 0.4; mat.transparent = false; mat.side = THREE.DoubleSide; }
+        }
+      });
+      return {
+        clone,
+        pos: [x + (rand() - 0.5) * 2, -0.1, z + (rand() - 0.5) * 2] as [number, number, number],
+        scale: 0.85 + rand() * 0.5,
+        rot: rand() * Math.PI * 2,
+      };
+    });
+  }, [pine]);
   const stones = useGLTF("/models/stepping-stones.glb");
   const stonePath = useMemo(() => {
     const rand = seeded(77);
@@ -215,81 +299,152 @@ function Landscape({ mobile }: { mobile: boolean }) {
   const treeClones = useMemo(
     () =>
       trees.map((t, i) => {
-        /* Sakura (CC BY by Jogoss) as primary tree, CC0 cherry mixed in */
-        const useSakura = i % 3 !== 2;
-        const clone = (useSakura ? sakura.scene : tree.scene).clone(true);
+        /* ALL trees are the user's Sakura Tree 01 (CC BY 4.0 by Jogoss) —
+           no other tree model in the scene. Slight tint/scale variation only. */
+        const clone = sakura.scene.clone(true);
+        const rand = seeded(1000 + i);
         clone.traverse((o) => {
           if ((o as THREE.Mesh).isMesh) {
             o.castShadow = true;
             o.receiveShadow = true;
-            const mat = (o as THREE.Mesh).material as THREE.MeshStandardMaterial;
-            if (mat && mat.name === "blossom") mat.color.set("#eda9bf");
-            if (mat && mat.name === "timber") mat.color.set("#7d6a58");
-            if (mat && mat.name === "concrete") mat.color.set("#8f8a7c");
-            if (mat && mat.name === "Sakura_Mat") {
+            const src = (o as THREE.Mesh).material as THREE.MeshStandardMaterial;
+            if (src && src.name === "Sakura_Mat") {
+              const mat = src.clone();
               mat.alphaTest = 0.35; // opacity-mask petals
               mat.transparent = false;
               mat.side = THREE.DoubleSide;
+              // gentle per-tree pink variation
+              mat.color.setHSL(0.95 + rand() * 0.03, 0.45, 0.86 + rand() * 0.1);
+              (o as THREE.Mesh).material = mat;
             }
           }
         });
         return {
           ...t,
           clone,
-          // sakura model is 0.42 m tall; cherry is 4.6 m
-          scale: useSakura ? t.scale * 11 : t.scale,
-          pos: [t.pos[0], useSakura ? -0.05 : t.pos[1], t.pos[2]] as [number, number, number],
+          // sakura model is 0.42 m tall
+          scale: t.scale * 11,
+          pos: [t.pos[0], -0.05, t.pos[2]] as [number, number, number],
         };
       }),
-    [tree, sakura, trees]
+    [sakura, trees]
   );
 
-  /* Real grass chunks (CC Attribution by 3dhdscan, optimised 20 MB → ~1 MB):
-     patches along the path, around the chapel and in the foreground. */
+  /* User's grass chunks (CC Attribution by 3dhdscan) AS the ground cover:
+     every sub-mesh of the pack — including its textured ground meshes —
+     is instanced in a dense jittered grid from the foreground to the
+     chapel, so the grass itself reads as the floor. One InstancedMesh
+     per sub-mesh = 6 draw calls total. */
   const grassModel = useGLTF("/models/grass-chunks.glb");
-  const grassPatches = useMemo(() => {
+  const grassGround = useMemo(() => {
+    const parts: { geo: THREE.BufferGeometry; mat: THREE.Material }[] = [];
+    grassModel.scene.updateWorldMatrix(true, true);
+    grassModel.scene.traverse((o) => {
+      if ((o as THREE.Mesh).isMesh) {
+        const geo = (o as THREE.Mesh).geometry.clone();
+        geo.applyMatrix4(o.matrixWorld);
+        geo.translate(-1.58, 0.1, -0.72); // centre the two-cluster pack
+        const src = (o as THREE.Mesh).material as THREE.MeshStandardMaterial;
+        const mat = src.clone();
+        mat.roughness = 1;
+        if (/ground/i.test(o.name)) {
+          // the pack's own grass-ground texture, tinted to blend with terrain
+          mat.alphaTest = 0.05;
+          mat.transparent = false;
+          mat.color.set("#8fbf6d");
+        } else {
+          mat.alphaTest = 0.32;
+          mat.transparent = false;
+          mat.side = THREE.DoubleSide;
+          mat.color.set("#a8c686");
+        }
+        parts.push({ geo, mat });
+      }
+    });
     const rand = seeded(123);
     const spots: { pos: [number, number, number]; scale: number; rot: number }[] = [];
-    for (let i = 0; i < 16; i++) {
-      const side = i % 2 ? 1 : -1;
-      spots.push({
-        pos: [side * (3.4 + rand() * 7.5), -0.04, 15 - rand() * 52],
-        scale: 1.3 + rand() * 0.9,
-        rot: rand() * Math.PI * 2,
-      });
+    const stepX = mobile ? 7.2 : 4.4;
+    const stepZ = mobile ? 5.6 : 3.5;
+    for (let x = -27; x <= 27; x += stepX) {
+      for (let z = 21; z >= -53; z -= stepZ) {
+        const jx = x + (rand() - 0.5) * 2.2;
+        if (Math.abs(jx) < 2.1) continue; // keep the stone path clear
+        spots.push({
+          pos: [jx, -0.06, z + (rand() - 0.5) * 1.8],
+          scale: (mobile ? 2.9 : 2.05) + rand() * 0.5,
+          rot: rand() * Math.PI * 2,
+        });
+      }
     }
-    for (let i = 0; i < 6; i++) {
-      const side = i % 2 ? 1 : -1;
-      spots.push({
-        pos: [side * (5 + rand() * 6.5), -0.04, -29 - rand() * 13],
-        scale: 1.4 + rand() * 0.9,
-        rot: rand() * Math.PI * 2,
-      });
-    }
-    const list = mobile ? spots.slice(0, 12) : spots;
-    return list.map((s) => {
-      const clone = grassModel.scene.clone(true);
-      clone.traverse((o) => {
-        if ((o as THREE.Mesh).isMesh) {
-          // the pack's ground/dirt meshes render as grey slabs on our terrain — hide them, keep blades
-          if (/ground/i.test(o.name)) {
-            o.visible = false;
-            return;
-          }
-          o.receiveShadow = true;
-          const mat = (o as THREE.Mesh).material as THREE.MeshStandardMaterial;
-          if (mat) {
-            // alpha-cutout instead of blending: no sorting halos against terrain
-            mat.alphaTest = 0.32;
-            mat.transparent = false;
-            mat.roughness = 1;
-            mat.color.set("#a8c686"); // green tint to blend with terrain
-          }
-        }
-      });
-      return { ...s, clone };
-    });
+    return { parts, spots };
   }, [grassModel, mobile]);
+
+  /* User's standing grass tufts (CC Attribution by Cosmic_dust),
+     optimised 8 MB -> 154 KB, instanced densely over the ground. */
+  const tuftModel = useGLTF("/models/grass-tufts.glb");
+  const tufts = useMemo(() => {
+    const parts: { geo: THREE.BufferGeometry; mat: THREE.Material }[] = [];
+    tuftModel.scene.updateWorldMatrix(true, true);
+    tuftModel.scene.traverse((o) => {
+      if ((o as THREE.Mesh).isMesh) {
+        const geo = (o as THREE.Mesh).geometry.clone();
+        geo.applyMatrix4(o.matrixWorld);
+        geo.translate(-0.48, 0, -0.16);
+        const src = (o as THREE.Mesh).material as THREE.MeshStandardMaterial;
+        const mat = src.clone();
+        mat.alphaTest = 0.3;
+        mat.transparent = false;
+        mat.side = THREE.DoubleSide;
+        mat.roughness = 1;
+        parts.push({ geo, mat });
+      }
+    });
+    const rand = seeded(777);
+    const spots: { pos: [number, number, number]; scale: number; rot: number }[] = [];
+    const n = mobile ? 55 : 130;
+    for (let i = 0; i < n; i++) {
+      const side = rand() > 0.5 ? 1 : -1;
+      // denser near path edges, sparser far out
+      const x = side * (1.7 + Math.pow(rand(), 1.6) * 24);
+      spots.push({
+        pos: [x, -0.03, 20 - rand() * 72],
+        scale: 0.75 + rand() * 0.85,
+        rot: rand() * Math.PI * 2,
+      });
+    }
+    return { parts, spots };
+  }, [tuftModel, mobile]);
+  const setTufts = (mesh: THREE.InstancedMesh | null) => {
+    if (!mesh) return;
+    const m = new THREE.Matrix4();
+    const q = new THREE.Quaternion();
+    const e = new THREE.Euler();
+    tufts.spots.forEach((g, i) => {
+      e.set(0, g.rot, 0);
+      q.setFromEuler(e);
+      m.compose(new THREE.Vector3(...g.pos), q, new THREE.Vector3(g.scale, g.scale, g.scale));
+      mesh.setMatrixAt(i, m);
+    });
+    mesh.instanceMatrix.needsUpdate = true;
+  };
+
+  const setGrassGround = (mesh: THREE.InstancedMesh | null) => {
+    if (!mesh) return;
+    const m = new THREE.Matrix4();
+    const q = new THREE.Quaternion();
+    const e = new THREE.Euler();
+    grassGround.spots.forEach((g, i) => {
+      e.set(0, g.rot, 0);
+      q.setFromEuler(e);
+      m.compose(
+        new THREE.Vector3(...g.pos),
+        q,
+        new THREE.Vector3(g.scale, g.scale * 0.8, g.scale)
+      );
+      mesh.setMatrixAt(i, m);
+    });
+    mesh.instanceMatrix.needsUpdate = true;
+  };
 
   /* Real rocks (CC Attribution by JonhGillessen): each rock in the pack
      becomes a reusable, recentred geometry with the pack's PBR material. */
@@ -331,53 +486,18 @@ function Landscape({ mobile }: { mobile: boolean }) {
     }));
   }, [rockPack, mobile]);
 
-  const grass = useRef<THREE.InstancedMesh>(null!);
-  const grassCount = mobile ? 220 : 500;
-  useMemo(() => {
-    // positions computed once; applied in effect-free way below via ref callback
-    return null;
-  }, []);
-  const grassData = useMemo(() => {
-    const rand = seeded(7);
-    return Array.from({ length: grassCount }, () => {
-      const side = rand() > 0.5 ? 1 : -1;
-      return {
-        x: side * (2.4 + rand() * 26),
-        z: 18 - rand() * 76,
-        s: 0.35 + rand() * 0.55,
-        r: rand() * Math.PI,
-      };
-    });
-  }, [grassCount]);
-
-  const setGrass = (mesh: THREE.InstancedMesh | null) => {
-    if (!mesh) return;
-    const m = new THREE.Matrix4();
-    const q = new THREE.Quaternion();
-    const e = new THREE.Euler();
-    const col = new THREE.Color();
-    grassData.forEach((g, i) => {
-      e.set((Math.random() - 0.5) * 0.25, g.r, (Math.random() - 0.5) * 0.25);
-      q.setFromEuler(e);
-      m.compose(
-        new THREE.Vector3(g.x, 0.22 * g.s, g.z),
-        q,
-        new THREE.Vector3(g.s, g.s, g.s)
-      );
-      mesh.setMatrixAt(i, m);
-      col.setHSL(0.29 + Math.random() * 0.04, 0.45, 0.2 + Math.random() * 0.1);
-      mesh.setColorAt(i, col);
-    });
-    mesh.instanceMatrix.needsUpdate = true;
-    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-  };
-
   return (
     <group>
       {/* ground */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, -40]} receiveShadow>
-        <circleGeometry args={[130, 48]} />
-        <meshStandardMaterial color="#5e8749" roughness={1} />
+        <planeGeometry args={[280, 280]} />
+        <meshStandardMaterial
+          map={grassMap}
+          normalMap={grassNormal}
+          normalScale={new THREE.Vector2(0.5, 0.5)}
+          color="#b9d69a"
+          roughness={1}
+        />
       </mesh>
       {/* rolling hills */}
       {[
@@ -386,7 +506,11 @@ function Landscape({ mobile }: { mobile: boolean }) {
       ].map(([x, y, z, r], i) => (
         <mesh key={i} position={[x, y, z]} scale={[1, 0.42, 1]} receiveShadow>
           <sphereGeometry args={[r, 32, 24]} />
-          <meshStandardMaterial color={i % 2 ? "#557c42" : "#628c4c"} roughness={1} />
+          <meshStandardMaterial
+            map={hillGrassMap}
+            color={i % 2 ? "#8fb573" : "#9cbf80"}
+            roughness={1}
+          />
         </mesh>
       ))}
       {/* dirt strip + slate stepping stones (CC BY by Oyugi Mark) to the chapel */}
@@ -399,7 +523,7 @@ function Landscape({ mobile }: { mobile: boolean }) {
           <primitive object={st.clone} position={[-1.34, 0, 0.04]} scale={[0.55, 3, 0.85]} />
         </group>
       ))}
-      {/* cherry trees (real CC0 model, cloned) */}
+      {/* all trees: user's Sakura Tree 01 */}
       {treeClones.map((t, i) => (
         <primitive
           key={i}
@@ -409,16 +533,27 @@ function Landscape({ mobile }: { mobile: boolean }) {
           rotation={[0, t.rot, 0]}
         />
       ))}
-      {/* real grass-chunk patches (model bounds centred via inner offset) */}
-      {grassPatches.map((g, i) => (
-        <group
+      {/* pines scattered individually at sides/back, sakura stays main */}
+      {pineClones.map((t, i) => (
+        <primitive key={i} object={t.clone} position={t.pos} scale={t.scale} rotation={[0, t.rot, 0]} />
+      ))}
+      {/* user's grass chunks tiled as the ground cover (instanced) */}
+      {grassGround.parts.map((part, i) => (
+        <instancedMesh
           key={i}
-          position={g.pos}
-          rotation={[0, g.rot, 0]}
-          scale={[g.scale, g.scale * 0.85, g.scale]}
-        >
-          <primitive object={g.clone} position={[-1.58, 0.19, -0.72]} />
-        </group>
+          ref={setGrassGround}
+          args={[part.geo, part.mat, grassGround.spots.length]}
+          receiveShadow
+        />
+      ))}
+      {/* standing grass tufts, instanced */}
+      {tufts.parts.map((part, i) => (
+        <instancedMesh
+          key={`tuft-${i}`}
+          ref={setTufts}
+          args={[part.geo, part.mat, tufts.spots.length]}
+          receiveShadow
+        />
       ))}
       {/* scattered real rocks, sunk slightly into the ground */}
       {rocks.map((r, i) => {
@@ -436,17 +571,80 @@ function Landscape({ mobile }: { mobile: boolean }) {
           />
         );
       })}
-      {/* grass tufts */}
-      <instancedMesh
-        ref={(m) => {
-          grass.current = m as THREE.InstancedMesh;
-          setGrass(m);
-        }}
-        args={[undefined, undefined, grassCount]}
-      >
-        <coneGeometry args={[0.13, 0.42, 5]} />
-        <meshStandardMaterial color="#8fae74" roughness={1} />
-      </instancedMesh>
+    </group>
+  );
+}
+
+function MeadowExtras({ mobile }: { mobile: boolean }) {
+  /* User assets: Flower by alexerhart + Flowering Plant by yanix +
+     Coconut Palm by iGauravRajput (all CC BY 4.0) + Street Lamp by
+     kotelev (CC Attribution). Optimised: 1.64MB->55KB, 2.36MB->76KB,
+     1.87MB->181KB, 74KB->18KB. */
+  const flower = useGLTF("/models/flower.glb");
+  const plant = useGLTF("/models/flowering-plant.glb");
+  const palm = useGLTF("/models/palm-tree.glb");
+  const lamp = useGLTF("/models/street-lamp.glb");
+  const items = useMemo(() => {
+    const rand = seeded(4242);
+    const prep = (scene: THREE.Object3D) => {
+      const clone = scene.clone(true);
+      clone.traverse((o) => {
+        if ((o as THREE.Mesh).isMesh) {
+          o.castShadow = true;
+          o.receiveShadow = true;
+          const mat = (o as THREE.Mesh).material as THREE.MeshStandardMaterial;
+          if (mat) { mat.alphaTest = Math.max(mat.alphaTest, 0.25); mat.side = THREE.DoubleSide; }
+        }
+      });
+      return clone;
+    };
+    const flowers = Array.from({ length: mobile ? 18 : 36 }, (_, i) => {
+      const side = rand() > 0.5 ? 1 : -1;
+      const useFlower = i % 2 === 0;
+      return {
+        clone: prep(useFlower ? flower.scene : plant.scene),
+        pos: [side * (2.0 + Math.pow(rand(), 1.5) * 20), 0, 18 - rand() * 66] as [number, number, number],
+        scale: useFlower ? 0.005 + rand() * 0.003 : 0.9 + rand() * 0.8,
+        offset: useFlower ? [-11.81, 3.6, -21.57] : [-0.116, 0, -0.077],
+        rot: rand() * Math.PI * 2,
+      };
+    });
+    const palms = ([[-22, 6], [23, -2], [-27, -30], [28, -40], [-16, -52], [18, 15]] as [number, number][])
+      .map(([x, z]) => ({
+        clone: prep(palm.scene),
+        pos: [x, -0.1, z] as [number, number, number],
+        scale: 9.5 + rand() * 3,
+        rot: rand() * Math.PI * 2,
+      }));
+    const lamps = Array.from({ length: 8 }, (_, i) => ({
+      clone: prep(lamp.scene),
+      pos: [(i % 2 ? 1 : -1) * 2.35, 0, 14 - i * 6.2] as [number, number, number],
+      light: i === 2 || i === 5,
+    }));
+    return { flowers, palms, lamps };
+  }, [flower, plant, palm, lamp, mobile]);
+  return (
+    <group>
+      {items.flowers.map((f, i) => (
+        <group key={`f${i}`} position={f.pos} rotation={[0, f.rot, 0]} scale={f.scale}>
+          <primitive object={f.clone} position={f.offset as [number, number, number]} />
+        </group>
+      ))}
+      {items.palms.map((t, i) => (
+        <primitive key={`p${i}`} object={t.clone} position={t.pos} scale={t.scale} rotation={[0, t.rot, 0]} />
+      ))}
+      {items.lamps.map((l, i) => (
+        <group key={`l${i}`} position={l.pos}>
+          <primitive object={l.clone} position={[1.1, 1.05, -0.77]} scale={55} />
+          <mesh position={[0, 3.55, 0]}>
+            <sphereGeometry args={[0.17, 14, 12]} />
+            <meshStandardMaterial color="#ffe3b0" emissive="#ffb45e" emissiveIntensity={2.4} />
+          </mesh>
+          {l.light && (
+            <pointLight position={[0, 3.55, 0]} intensity={26} distance={17} decay={1.9} color="#ffc27d" />
+          )}
+        </group>
+      ))}
     </group>
   );
 }
@@ -504,7 +702,9 @@ function Petals({ mobile }: { mobile: boolean }) {
 /* Chapel (real CC BY model) + billboard + floating note               */
 /* ------------------------------------------------------------------ */
 function Chapel() {
-  const chapel = useGLTF("/models/ruined-chapel.glb");
+  /* User's "Small church" (CC Attribution by mthirshath), optimised
+     10.3 MB -> 435 KB. Door faces the stepping-stone path / camera. */
+  const chapel = useGLTF("/models/small-church.glb");
   const scene = useMemo(() => {
     const clone = chapel.scene.clone(true);
     clone.traverse((o) => {
@@ -515,7 +715,63 @@ function Chapel() {
     });
     return clone;
   }, [chapel]);
-  return <primitive object={scene} position={[0, 0, -36]} scale={1.18} />;
+  // model bbox ~2.0 x 3.2 x 1.8 m, centred x=-0.06; scale to ~11 m tall
+  return <primitive object={scene} position={[0.2, 0, -36]} scale={3.4} />;
+}
+
+function Mountains() {
+  /* User's snow mountain (CC BY 4.0 by hkp941111), optimised 4 MB -> 159 KB.
+     Background range behind the castle. Model 143 x 33 x 143 m. */
+  const mountain = useGLTF("/models/snow-mountain.glb");
+  const clones = useMemo(
+    () =>
+      [
+        { pos: [-38, -2, -128], scale: 0.85, rot: 0.4 },
+        { pos: [34, -2, -138], scale: 1.05, rot: 2.2 },
+        { pos: [2, -3, -158], scale: 1.25, rot: 4.0 },
+      ].map((m) => {
+        const clone = mountain.scene.clone(true);
+        clone.traverse((o) => {
+          if ((o as THREE.Mesh).isMesh) o.receiveShadow = true;
+        });
+        return { ...m, clone };
+      }),
+    [mountain]
+  );
+  return (
+    <group>
+      {clones.map((m, i) => (
+        <primitive key={i} object={m.clone} position={m.pos as [number, number, number]} scale={m.scale} rotation={[0, m.rot, 0]} />
+      ))}
+    </group>
+  );
+}
+
+function Castle() {
+  /* User's "Low Poly Black Castle" (CC Attribution by Bl4ckGh0st),
+     optimised 14.3 MB -> 594 KB. Big castle on the hill behind the church. */
+  const castle = useGLTF("/models/black-castle.glb");
+  const scene = useMemo(() => {
+    const clone = castle.scene.clone(true);
+    clone.traverse((o) => {
+      if ((o as THREE.Mesh).isMesh) {
+        o.castShadow = true;
+        o.receiveShadow = true;
+      }
+    });
+    return clone;
+  }, [castle]);
+  // model bbox 5 x 2 x 5 m centred at origin
+  return (
+    <group position={[17, 4.5, -82]} rotation={[0, -0.35, 0]}>
+      {/* hill mound under the castle */}
+      <mesh position={[0, -6.5, 0]} scale={[1, 0.32, 1]} receiveShadow>
+        <sphereGeometry args={[24, 32, 24]} />
+        <meshStandardMaterial color="#5d8448" roughness={1} />
+      </mesh>
+      <primitive object={scene} scale={6.2} />
+    </group>
+  );
 }
 
 function Billboard() {
@@ -613,8 +869,30 @@ function FloatingNote() {
 /* Interior hall + poster lightbox wall                                */
 /* ------------------------------------------------------------------ */
 function Hall() {
-  const posterTextures = useMemo(
-    () => favourites.map((f) => makePosterTexture(f.title, f.hue)),
+  const hallGroup = useRef<THREE.Group>(null!);
+  /* Real TMDB poster images (w342, via CineOrbit) in the lightboxes */
+  const posterTextures = useTexture(favourites.map((f) => f.poster));
+  useMemo(() => {
+    for (const tex of posterTextures) {
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = 4;
+    }
+  }, [posterTextures]);
+  const labelTextures = useMemo(
+    () =>
+      favourites.map((f) => {
+        const c = document.createElement("canvas");
+        c.width = 512; c.height = 64;
+        const ctx = c.getContext("2d")!;
+        ctx.fillStyle = "#1a120c"; ctx.fillRect(0, 0, 512, 64);
+        ctx.fillStyle = "#f6efdd";
+        ctx.font = "600 30px Georgia, serif";
+        ctx.textAlign = "center";
+        ctx.fillText(f.title, 256, 42);
+        const tex = new THREE.CanvasTexture(c);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        return tex;
+      }),
     []
   );
   /* Real wood-floor texture (CC Attribution by JennyB, extracted from the
@@ -633,6 +911,24 @@ function Hall() {
   }, [woodMap, woodNormal]);
   /* Real historic pillars (CC Attribution by PionX) as hall columns. */
   const pillar = useGLTF("/models/historic-pillar.glb");
+  /* Hall desk + chair: Old table by EricKos + Mosswood chair by
+     iGauravRajput (CC BY 4.0), optimised 2.95MB->69KB, 5.28MB->355KB */
+  const deskModel = useGLTF("/models/old-table.glb");
+  const chairModel = useGLTF("/models/mosswood-chair.glb");
+  const deskScene = useMemo(() => {
+    const clone = deskModel.scene.clone(true);
+    clone.traverse((o) => { if ((o as THREE.Mesh).isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+    return clone;
+  }, [deskModel]);
+  const chairScenes = useMemo(
+    () =>
+      [0, 1].map(() => {
+        const clone = chairModel.scene.clone(true);
+        clone.traverse((o) => { if ((o as THREE.Mesh).isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+        return clone;
+      }),
+    [chairModel]
+  );
   const lantern = useGLTF("/models/metal-lantern.glb");
   const columns = [-11, 11];
   const rows = [-62, -72, -82, -92, -100];
@@ -671,6 +967,10 @@ function Hall() {
     [lantern]
   );
   useFrame((state) => {
+    // hide the hall (brown exterior block) from hero/outside views;
+    // reveal as the camera flies through the church toward it
+    if (hallGroup.current)
+      hallGroup.current.visible = scrollStore.progress > 0.17;
     const t = state.clock.elapsedTime;
     lanternRefs.current.forEach((g, i) => {
       if (!g) return;
@@ -679,7 +979,7 @@ function Hall() {
     });
   });
   return (
-    <group>
+    <group ref={hallGroup}>
       {/* wooden floor — real plank texture */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.03, -80]} receiveShadow>
         <planeGeometry args={[34, 50]} />
@@ -794,6 +1094,16 @@ function Hall() {
           )}
         </group>
       ))}
+      {/* desk + chairs at the side of the hall */}
+      <group position={[-8.5, 0, -76]} rotation={[0, 0.5, 0]}>
+        <primitive object={deskScene} scale={0.035} />
+      </group>
+      <group position={[-6.2, 0, -74.2]} rotation={[0, -2.2, 0]} scale={2.1}>
+        <primitive object={chairScenes[0]} position={[0, 0.476, 0]} />
+      </group>
+      <group position={[8.8, 0, -88]} rotation={[0, 2.6, 0]} scale={2.1}>
+        <primitive object={chairScenes[1]} position={[0, 0.476, 0]} />
+      </group>
       {/* poster lightboxes on the back wall */}
       {favourites.map((f, i) => {
         const col = i % 5;
@@ -806,15 +1116,20 @@ function Hall() {
               <boxGeometry args={[3.1, 4.35, 0.18]} />
               <meshStandardMaterial color="#241a10" roughness={0.7} />
             </mesh>
-            <mesh position={[0, 0, 0.12]}>
-              <planeGeometry args={[2.8, 4.05]} />
+            <mesh position={[0, 0.18, 0.12]}>
+              <planeGeometry args={[2.7, 3.72]} />
               <meshStandardMaterial
                 map={posterTextures[i]}
                 emissive="#ffffff"
                 emissiveMap={posterTextures[i]}
-                emissiveIntensity={0.5}
+                emissiveIntensity={0.55}
                 roughness={0.6}
               />
+            </mesh>
+            {/* title label under the poster */}
+            <mesh position={[0, -1.92, 0.12]}>
+              <planeGeometry args={[2.7, 0.34]} />
+              <meshBasicMaterial map={labelTextures[i]} />
             </mesh>
           </group>
         );
@@ -828,7 +1143,31 @@ function Hall() {
 /* ------------------------------------------------------------------ */
 function NightSky({ mobile }: { mobile: boolean }) {
   const stars = useRef<THREE.Points>(null!);
-  const moonMat = useRef<THREE.MeshStandardMaterial>(null!);
+  const skyMats = useRef<THREE.MeshBasicMaterial[]>([]);
+  /* User's starry-night photosphere (CC Attribution by Aliaksandr.melas),
+     optimised 706 KB -> 43 KB, as the guestbook backdrop. */
+  const sky = useGLTF("/models/starry-sky.glb");
+  const skyScene = useMemo(() => {
+    const clone = sky.scene.clone(true);
+    skyMats.current = [];
+    clone.traverse((o) => {
+      if ((o as THREE.Mesh).isMesh) {
+        const src = (o as THREE.Mesh).material as THREE.MeshStandardMaterial;
+        const mat = new THREE.MeshBasicMaterial({
+          map: src.map ?? undefined,
+          side: THREE.DoubleSide,
+          transparent: true,
+          opacity: 0,
+          depthWrite: false,
+          fog: false,
+        });
+        (o as THREE.Mesh).material = mat;
+        skyMats.current.push(mat);
+        o.renderOrder = -10;
+      }
+    });
+    return clone;
+  }, [sky]);
   const count = mobile ? 500 : 1100;
   const positions = useMemo(() => {
     const rand = seeded(1234);
@@ -850,36 +1189,26 @@ function NightSky({ mobile }: { mobile: boolean }) {
       THREE.MathUtils.clamp((p - 0.62) / 0.08, 0, 1) *
       THREE.MathUtils.clamp((0.86 - p) / 0.06, 0, 1);
     (stars.current.material as THREE.PointsMaterial).opacity = fade * 0.95;
-    moonMat.current.emissiveIntensity = fade * 1.6;
-    moonMat.current.opacity = fade;
+    for (const m of skyMats.current) m.opacity = fade;
   });
 
   return (
     <group>
+      {/* starry photosphere backdrop (model radius ~177) */}
+      <primitive object={skyScene} position={[0, 6, -150]} scale={0.82} />
       <points ref={stars}>
         <bufferGeometry>
           <bufferAttribute attach="attributes-position" args={[positions, 3]} />
         </bufferGeometry>
         <pointsMaterial
           color="#e8ecff"
-          size={0.55}
+          size={0.85}
           transparent
           opacity={0}
           depthWrite={false}
           sizeAttenuation
         />
       </points>
-      <mesh position={[40, 54, -215]}>
-        <sphereGeometry args={[4.2, 32, 32]} />
-        <meshStandardMaterial
-          ref={moonMat}
-          color="#e9e4d2"
-          emissive="#f4ecd4"
-          emissiveIntensity={0}
-          transparent
-          opacity={0}
-        />
-      </mesh>
     </group>
   );
 }
@@ -889,82 +1218,182 @@ function NightSky({ mobile }: { mobile: boolean }) {
 /* ------------------------------------------------------------------ */
 function Clouds({ mobile }: { mobile: boolean }) {
   const group = useRef<THREE.Group>(null!);
-  /* Real low-poly cloud shapes (CC Attribution by Mahdi.G): each mesh in the
-     pack becomes a reusable, recentred geometry. */
-  const cloudPack = useGLTF("/models/clouds.glb");
-  const cloudGeos = useMemo(() => {
-    const geos: { geo: THREE.BufferGeometry; w: number }[] = [];
-    cloudPack.scene.updateWorldMatrix(true, true);
-    cloudPack.scene.traverse((o) => {
+  const seaMat = useRef<THREE.MeshBasicMaterial>(null!);
+  const skyMat = useRef<THREE.ShaderMaterial>(null!);
+  const sunRef = useRef<THREE.Group>(null!);
+  /* User's stylized Ghibli clouds (CC BY 4.0 by lavakongen),
+     optimised 4.6 MB -> 202 KB. Single sculpted cloud cluster, cloned. */
+  const cloudModel = useGLTF("/models/stylized-clouds.glb");
+  /* User's fireball sun (CC Attribution by DaBoRi), 2.4 MB -> 303 KB */
+  const sunModel = useGLTF("/models/fireball-sun.glb");
+  /* User's pink sunset skybox (CC Attribution by skybox3dArchitect),
+     optimised 1.24 MB -> 277 KB */
+  const sunsetSky = useGLTF("/models/sunset-skybox.glb");
+  const sunsetMats = useRef<THREE.MeshBasicMaterial[]>([]);
+  const sunsetScene = useMemo(() => {
+    const clone = sunsetSky.scene.clone(true);
+    sunsetMats.current = [];
+    clone.traverse((o) => {
       if ((o as THREE.Mesh).isMesh) {
-        const geo = (o as THREE.Mesh).geometry.clone();
-        geo.applyMatrix4(o.matrixWorld);
-        geo.computeBoundingBox();
-        const bb = geo.boundingBox!;
-        const centre = bb.getCenter(new THREE.Vector3());
-        const size = bb.getSize(new THREE.Vector3());
-        geo.translate(-centre.x, -centre.y, -centre.z);
-        geos.push({ geo, w: Math.max(size.x, 0.01) });
+        const src = (o as THREE.Mesh).material as THREE.MeshStandardMaterial;
+        const mat = new THREE.MeshBasicMaterial({
+          map: src.map ?? undefined,
+          side: THREE.DoubleSide,
+          transparent: true,
+          opacity: 0,
+          depthWrite: false,
+          fog: false,
+        });
+        (o as THREE.Mesh).material = mat;
+        sunsetMats.current.push(mat);
+        o.renderOrder = -10;
       }
     });
-    return geos;
-  }, [cloudPack]);
+    return clone;
+  }, [sunsetSky]);
+  const sunScene = useMemo(() => {
+    const clone = sunModel.scene.clone(true);
+    clone.traverse((o) => {
+      if ((o as THREE.Mesh).isMesh) {
+        const src = (o as THREE.Mesh).material as THREE.MeshStandardMaterial;
+        const mat = src.clone();
+        mat.emissive = new THREE.Color("#ff8a3c");
+        mat.emissiveIntensity = 1.15;
+        if (src.map) mat.emissiveMap = src.map;
+        mat.fog = false;
+        (o as THREE.Mesh).material = mat;
+      }
+    });
+    return clone;
+  }, [sunModel]);
+  const glowTex = useMemo(() => {
+    const c = document.createElement("canvas");
+    c.width = c.height = 256;
+    const ctx = c.getContext("2d")!;
+    const g = ctx.createRadialGradient(128, 128, 8, 128, 128, 128);
+    g.addColorStop(0, "rgba(255,214,160,0.95)");
+    g.addColorStop(0.35, "rgba(255,160,90,0.45)");
+    g.addColorStop(1, "rgba(255,130,80,0)");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 256, 256);
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  }, []);
   const puffs = useMemo(() => {
     const rand = seeded(555);
-    const n = mobile ? 14 : 24;
+    const n = mobile ? 10 : 16;
     const sunset = Array.from({ length: n }, (_, i) => ({
-      x: (rand() - 0.5) * 170,
-      y: -2.5 + rand() * 5.5,
-      z: -168 - rand() * 75,
-      width: 8 + rand() * 9,
+      x: (rand() - 0.5) * 190,
+      y: -4 + rand() * 9,
+      z: -165 - rand() * 70,
+      scale: 1.5 + rand() * 1.9,
+      rot: rand() * Math.PI * 2,
       warm: rand(),
-      geo: i % 17,
       hero: false,
     }));
-    const heroSky = Array.from({ length: 5 }, (_, i) => ({
-      x: (i % 2 ? 1 : -1) * (26 + rand() * 26),
-      y: 19 + rand() * 8,
-      z: -64 - rand() * 46,
-      width: 13 + rand() * 9,
+    const heroSky = Array.from({ length: 4 }, (_, i) => ({
+      x: (i % 2 ? 1 : -1) * (30 + rand() * 24),
+      y: 21 + rand() * 7,
+      z: -70 - rand() * 40,
+      scale: 1.3 + rand() * 0.9,
+      rot: rand() * Math.PI * 2,
       warm: rand(),
-      geo: (i * 3 + 2) % 17,
       hero: true,
     }));
-    return sunset;
-  }, [mobile]);
+    return [...sunset, ...heroSky].map((p) => {
+      const clone = cloudModel.scene.clone(true);
+      clone.traverse((o) => {
+        if ((o as THREE.Mesh).isMesh) {
+          const src = (o as THREE.Mesh).material as THREE.MeshStandardMaterial;
+          const mat = src.clone();
+          mat.roughness = 1;
+          if (p.hero) {
+            mat.color.set("#fdf3e7");
+            mat.emissive = new THREE.Color("#f7e3ce");
+            mat.emissiveIntensity = 0.18;
+          } else {
+            mat.color.set(p.warm > 0.5 ? "#f9c39a" : "#f6b8c1");
+            mat.emissive = new THREE.Color("#e87f5f");
+            mat.emissiveIntensity = 0.34;
+          }
+          (o as THREE.Mesh).material = mat;
+        }
+      });
+      return { ...p, clone };
+    });
+  }, [cloudModel, mobile]);
 
   useFrame((state) => {
     group.current.position.x = Math.sin(state.clock.elapsedTime * 0.03) * 2.4;
+    const p = scrollStore.progress;
+    const sunset = THREE.MathUtils.clamp((p - 0.8) / 0.12, 0, 1);
+    if (seaMat.current) seaMat.current.opacity = sunset * 0.92;
+    if (skyMat.current) skyMat.current.uniforms.uOpacity.value = sunset * 0.35;
+    for (const m of sunsetMats.current) m.opacity = sunset;
+    if (sunRef.current) {
+      sunRef.current.rotation.y = state.clock.elapsedTime * 0.05;
+      const sc = 0.9 + sunset * 0.25;
+      sunRef.current.scale.setScalar(sc);
+    }
   });
 
   return (
-    <group ref={group}>
-      {cloudGeos.length > 0 &&
-        puffs.map((p, i) => {
-          const g = cloudGeos[p.geo % cloudGeos.length];
-          const s = p.width / g.w;
-          return (
-            <mesh
-              key={i}
-              geometry={g.geo}
-              position={[p.x, p.y, p.z]}
-              scale={[s, s * 0.42, s]}
-            >
-              <meshStandardMaterial
-                color={p.hero ? "#f6e9da" : p.warm > 0.5 ? "#f7c9a8" : "#f3d9c4"}
-                roughness={1}
-                flatShading
-                emissive="#e8906a"
-                emissiveIntensity={p.hero ? 0.05 : 0.16}
-              />
-            </mesh>
-          );
-        })}
-      {/* low sun disc */}
-      <mesh position={[-32, 21, -242]}>
-        <circleGeometry args={[9.5, 40]} />
-        <meshBasicMaterial color="#ffd9a8" fog={false} />
+    <group>
+      {/* rich sunset gradient sky dome: peach -> pink -> purple */}
+      <mesh position={[0, 10, -190]} renderOrder={-9}>
+        <sphereGeometry args={[230, 32, 20]} />
+        <shaderMaterial
+          ref={skyMat}
+          side={THREE.BackSide}
+          transparent
+          depthWrite={false}
+          fog={false}
+          uniforms={{ uOpacity: { value: 0 } }}
+          vertexShader={`varying vec3 vPos; void main(){ vPos=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`}
+          fragmentShader={`varying vec3 vPos; uniform float uOpacity;
+            void main(){
+              float h = clamp(normalize(vPos).y * 0.5 + 0.5, 0.0, 1.0);
+              vec3 peach = vec3(0.99, 0.72, 0.47);
+              vec3 pink  = vec3(0.94, 0.53, 0.55);
+              vec3 purple= vec3(0.36, 0.27, 0.48);
+              vec3 col = mix(peach, pink, smoothstep(0.32, 0.58, h));
+              col = mix(col, purple, smoothstep(0.58, 0.92, h));
+              gl_FragColor = vec4(col, uOpacity);
+            }`}
+        />
       </mesh>
+      {/* pink sunset skybox (radius 250, lifted so beach sits below horizon) */}
+      <primitive object={sunsetScene} position={[0, 55, -190]} scale={0.92} />
+      {/* single glowing fireball sun + halo */}
+      <group position={[-26, 19, -238]}>
+        <sprite scale={[86, 86, 1]}>
+          <spriteMaterial map={glowTex} transparent depthWrite={false} fog={false} />
+        </sprite>
+        <group ref={sunRef}>
+          <primitive object={sunScene} scale={1.15} />
+        </group>
+      </group>
+      {/* cloud-sea plane covering the green ground strip at finale */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -2.2, -195]}>
+        <planeGeometry args={[340, 170]} />
+        <meshBasicMaterial
+          ref={seaMat}
+          color="#f4b183"
+          transparent
+          opacity={0}
+          depthWrite={false}
+          fog={false}
+        />
+      </mesh>
+      <group ref={group}>
+        {puffs.map((p, i) => (
+          <group key={i} position={[p.x, p.y, p.z]} rotation={[0, p.rot, 0]} scale={p.scale}>
+            {/* model bbox centre offset */}
+            <primitive object={p.clone} position={[4.05, -1.17, 6.54]} />
+          </group>
+        ))}
+      </group>
     </group>
   );
 }
@@ -983,20 +1412,20 @@ function Airplane() {
 
   useFrame((state) => {
     const t = state.clock.elapsedTime;
-    group.current.position.y = 12 + Math.sin(t * 0.55) * 0.5;
+    group.current.position.y = 13 + Math.sin(t * 0.55) * 0.5;
     group.current.position.x = Math.sin(t * 0.2) * 2.0;
     group.current.rotation.z = 0.13 + Math.sin(t * 0.45) * 0.035; // gentle bank
     group.current.rotation.y = -0.85 + Math.sin(t * 0.16) * 0.06;
   });
 
   return (
-    <group ref={group} position={[0, 12, -198]}>
+    <group ref={group} position={[2, 13, -190]}>
       {/* model bounds centred via offset (span 19.8, length 20.8, scaled 0.55) */}
-      <primitive object={plane} position={[0, -1.88, 2.89]} scale={0.55} />
+      <primitive object={plane} position={[0, -3.4, 5.25]} scale={1.0} />
       {/* soft contrails trailing the wings */}
-      {[-2.6, 2.6].map((x) => (
-        <mesh key={x} position={[x, -0.55, 7.5]} rotation={[Math.PI / 2, 0, 0]}>
-          <cylinderGeometry args={[0.09, 0.5, 11, 10, 1, true]} />
+      {[-4.7, 4.7].map((x) => (
+        <mesh key={x} position={[x, -1.0, 13]} rotation={[Math.PI / 2, 0, 0]}>
+          <cylinderGeometry args={[0.14, 0.85, 19, 10, 1, true]} />
           <meshBasicMaterial
             color="#fff4e4"
             transparent
@@ -1144,9 +1573,13 @@ export default function Scene({ mobile }: { mobile: boolean }) {
       <fog attach="fog" args={["#b9cdd8", 46, 150]} />
       <Environment files="/hdri/golden_gate_hills_1k.hdr" background={false} />
       <Rig />
+      <DaySky />
       <Landscape mobile={mobile} />
+      <MeadowExtras mobile={mobile} />
       <Petals mobile={mobile} />
       <Chapel />
+      <Mountains />
+      <Castle />
       <Billboard />
       <Benches />
       <FloatingNote />
@@ -1159,13 +1592,26 @@ export default function Scene({ mobile }: { mobile: boolean }) {
   );
 }
 
-useGLTF.preload("/models/cherry-tree.glb");
-useGLTF.preload("/models/ruined-chapel.glb");
+useGLTF.preload("/models/small-church.glb");
+useGLTF.preload("/models/starry-sky.glb");
+useGLTF.preload("/models/black-castle.glb");
+useGLTF.preload("/models/pine-tree.glb");
 useGLTF.preload("/models/airliner.glb");
 useGLTF.preload("/models/grass-chunks.glb");
 useGLTF.preload("/models/historic-pillar.glb");
 useGLTF.preload("/models/metal-lantern.glb");
-useGLTF.preload("/models/clouds.glb");
+useGLTF.preload("/models/stylized-clouds.glb");
+useGLTF.preload("/models/fireball-sun.glb");
+useGLTF.preload("/models/day-skybox.glb");
+useGLTF.preload("/models/sunset-skybox.glb");
+useGLTF.preload("/models/grass-tufts.glb");
+useGLTF.preload("/models/flower.glb");
+useGLTF.preload("/models/flowering-plant.glb");
+useGLTF.preload("/models/palm-tree.glb");
+useGLTF.preload("/models/street-lamp.glb");
+useGLTF.preload("/models/snow-mountain.glb");
+useGLTF.preload("/models/old-table.glb");
+useGLTF.preload("/models/mosswood-chair.glb");
 useGLTF.preload("/models/rocks.glb");
 useGLTF.preload("/models/sakura-tree.glb");
 useGLTF.preload("/models/birds.glb");

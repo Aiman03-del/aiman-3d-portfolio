@@ -76,16 +76,16 @@ export const extraProjects: Project[] = [
 ];
 
 export const favourites = [
-  { title: "Breaking Bad", hue: "#3d5a3a" },
-  { title: "Money Heist", hue: "#7a2e2e" },
-  { title: "Game of Thrones", hue: "#3a4149" },
-  { title: "Peaky Blinders", hue: "#4a3b2c" },
-  { title: "The Office", hue: "#8a7a4a" },
-  { title: "Dark", hue: "#2c3436" },
-  { title: "Interstellar", hue: "#31435c" },
-  { title: "Your Name", hue: "#7a5a72" },
-  { title: "A Silent Voice", hue: "#5a7a72" },
-  { title: "Queen of Tears", hue: "#8a5a5e" },
+  { title: "Breaking Bad", hue: "#3d5a3a", poster: "/posters/breaking-bad.webp" },
+  { title: "Money Heist", hue: "#7a2e2e", poster: "/posters/money-heist.webp" },
+  { title: "Game of Thrones", hue: "#3a4149", poster: "/posters/game-of-thrones.webp" },
+  { title: "Peaky Blinders", hue: "#4a3b2c", poster: "/posters/peaky-blinders.webp" },
+  { title: "The Office", hue: "#8a7a4a", poster: "/posters/the-office.webp" },
+  { title: "Dark", hue: "#2c3436", poster: "/posters/dark.webp" },
+  { title: "Interstellar", hue: "#31435c", poster: "/posters/interstellar.webp" },
+  { title: "Your Name", hue: "#7a5a72", poster: "/posters/your-name.webp" },
+  { title: "A Silent Voice", hue: "#5a7a72", poster: "/posters/a-silent-voice.webp" },
+  { title: "Queen of Tears", hue: "#8a5a5e", poster: "/posters/queen-of-tears.webp" },
 ];
 
 export type StarEntry = { name: string; title: string; x: number; y: number; size: number };
