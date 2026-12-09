@@ -29,7 +29,7 @@ export const projects: Project[] = [
     url: "https://freshhirehub.vercel.app/",
     accent: "#2f7d5c",
     surface: "#f4f1ea",
-    image: "/freshhire.png",
+    image: "/freshhire.webp",
   },
   {
     name: "Wavvy",

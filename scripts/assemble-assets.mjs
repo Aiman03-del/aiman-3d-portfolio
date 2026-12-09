@@ -3,7 +3,7 @@
 // `foo.glb.b64.part000`, `foo.glb.b64.part001`, ... and rebuilt here before
 // `next build`. Legacy raw binary `.partNNN` chunks are also supported.
 // No-op when no part files exist (local development with real binaries).
-import { readdirSync, readFileSync, writeFileSync, unlinkSync } from "node:fs";
+import { readdirSync, readFileSync, writeFileSync, unlinkSync, existsSync } from "node:fs";
 import { join } from "node:path";
 
 function walk(dir) {
@@ -20,7 +20,26 @@ function groups(p) {
   byBase.get(base).push(p);
 }
 walk("public");
+// Assets removed from the site (owner's decision / unused). Their base64
+// chunks may still exist in the repo (snapshot pushes cannot delete), so
+// skip assembling them and delete any stale assembled copy: they must not
+// ship in the build.
+const REMOVED = new Set([
+  "public/models/snow-mountain.glb",
+  "public/models/day-skybox.glb",
+  "public/models/ruined-chapel.glb",
+  "public/models/cherry-tree.glb",
+  "public/models/clouds.glb",
+  "public/hdri/golden_gate_hills_1k.hdr",
+  "public/freshhire.png",
+]);
+for (const p of REMOVED) if (existsSync(p)) unlinkSync(p);
+
 for (const [base, parts] of byBase) {
+  if (REMOVED.has(base.replace(/\.b64$/, ""))) {
+    for (const p of parts) unlinkSync(p);
+    continue;
+  }
   parts.sort();
   let buf;
   let out = base;

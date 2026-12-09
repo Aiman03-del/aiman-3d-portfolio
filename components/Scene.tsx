@@ -1,9 +1,9 @@
 "use client";
 
-import { Suspense, useMemo, useRef, type ReactNode } from "react";
+import { Suspense, useMemo, useRef, useState, type ReactNode } from "react";
 import * as THREE from "three";
 import { useFrame, useThree } from "@react-three/fiber";
-import { Environment, useGLTF, useTexture } from "@react-three/drei";
+import { useGLTF, useTexture } from "@react-three/drei";
 import SafeBoundary from "./ErrorBoundary";
 import { scrollStore } from "@/lib/store";
 import { favourites } from "@/lib/data";
@@ -230,44 +230,42 @@ function seeded(seed: number) {
 /* Landscape: hills, ground, path, trees, petals                       */
 /* ------------------------------------------------------------------ */
 function DaySky() {
-  /* User's forest-clearing skybox (CC BY 4.0 by Luis Vidal),
-     optimised 912 KB -> 113 KB. Day backdrop for hero/what-I-do,
-     fades out into hall/night/sunset scenes. */
-  const sky = useSafeGLTF("/models/day-skybox.glb");
-  const mats = useRef<THREE.MeshBasicMaterial[]>([]);
-  const scene = useMemo(() => {
-    if (!sky) return null;
-    const clone = sky.scene.clone(true);
-    mats.current = [];
-    clone.traverse((o) => {
-      if ((o as THREE.Mesh).isMesh) {
-        const src = (o as THREE.Mesh).material as THREE.MeshStandardMaterial;
-        const mat = new THREE.MeshBasicMaterial({
-          map: src.map ?? undefined,
-          side: THREE.DoubleSide,
-          transparent: true,
-          opacity: 1,
-          depthWrite: false,
-          fog: false,
-        });
-        (o as THREE.Mesh).material = mat;
-        mats.current.push(mat);
-        o.renderOrder = -11;
-      }
-    });
-    return clone;
-  }, [sky]);
+  /* Clean light gradient sky for the hero (the forest-clearing skybox
+     was removed at the owner's request — it made the scene messy).
+     Fades out into hall/night/sunset. No model, no download. */
+  const mat = useRef<THREE.ShaderMaterial>(null!);
   useFrame(() => {
-    const p = scrollStore.progress;
-    const fade = THREE.MathUtils.clamp((0.34 - p) / 0.1, 0, 1);
-    for (const m of mats.current) m.opacity = fade;
+    if (mat.current)
+      mat.current.uniforms.uOpacity.value =
+        THREE.MathUtils.clamp((0.34 - scrollStore.progress) / 0.1, 0, 1);
   });
-  // model sphere radius 30 -> scale to enclose the day scenes
-  if (!scene) return null;
-  return <primitive object={scene} position={[0, 4, -42]} scale={5.2} />;
+  return (
+    <mesh position={[0, 8, -60]} renderOrder={-11}>
+      <sphereGeometry args={[240, 24, 16]} />
+      <shaderMaterial
+        ref={mat}
+        side={THREE.BackSide}
+        transparent
+        depthWrite={false}
+        fog={false}
+        uniforms={{ uOpacity: { value: 1 } }}
+        vertexShader={`varying vec3 vPos; void main(){ vPos=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`}
+        fragmentShader={`varying vec3 vPos; uniform float uOpacity;
+          void main(){
+            float h = clamp(normalize(vPos).y * 0.5 + 0.5, 0.0, 1.0);
+            vec3 horizon = vec3(0.93, 0.90, 0.82);
+            vec3 mid     = vec3(0.78, 0.85, 0.88);
+            vec3 zenith  = vec3(0.55, 0.70, 0.82);
+            vec3 col = mix(horizon, mid, smoothstep(0.42, 0.58, h));
+            col = mix(col, zenith, smoothstep(0.58, 0.9, h));
+            gl_FragColor = vec4(col, uOpacity);
+          }`}
+      />
+    </mesh>
+  );
 }
 
-function Landscape({ mobile }: { mobile: boolean }) {
+function Landscape() {
   /* User's tileable grass texture (CC BY 4.0 by Aartee, extracted from
      "Generic grass" GLB, 512px WebP) as the grass floor. */
   const grassTextures = useSafeTextures([
@@ -295,34 +293,6 @@ function Landscape({ mobile }: { mobile: boolean }) {
     hillGrassMap.colorSpace = THREE.SRGBColorSpace;
   }, [grassMap, grassNormal, hillGrassMap]);
   const sakura = useSafeGLTF("/models/sakura-tree.glb");
-  /* User's pine (CC BY 4.0 by Wersaus33), optimised 127 KB -> 46 KB */
-  const pine = useSafeGLTF("/models/pine-tree.glb");
-  const pineClones = useMemo(() => {
-    if (!pine) return [];
-    const rand = seeded(31337);
-    const spots: [number, number][] = [
-      [-19, 14], [21, 12], [-23, -6], [24, -18], [-18, -24], [20, -30],
-      [-26, -38], [27, -46], [-15, -44], [14, -54], [-30, -16], [31, -34],
-      [-34, -52], [36, -58], [-12, 18], [13, 17],
-    ];
-    return spots.map(([x, z]) => {
-      const clone = pine.scene.clone(true);
-      clone.traverse((o) => {
-        if ((o as THREE.Mesh).isMesh) {
-          o.castShadow = true;
-          o.receiveShadow = true;
-          const mat = (o as THREE.Mesh).material as THREE.MeshStandardMaterial;
-          if (mat) { mat.alphaTest = 0.4; mat.transparent = false; mat.side = THREE.DoubleSide; }
-        }
-      });
-      return {
-        clone,
-        pos: [x + (rand() - 0.5) * 2, -0.1, z + (rand() - 0.5) * 2] as [number, number, number],
-        scale: 0.85 + rand() * 0.5,
-        rot: rand() * Math.PI * 2,
-      };
-    });
-  }, [pine]);
   const stones = useSafeGLTF("/models/stepping-stones.glb");
   const stonePath = useMemo(() => {
     if (!stones) return [];
@@ -343,10 +313,9 @@ function Landscape({ mobile }: { mobile: boolean }) {
     const rand = seeded(42);
     const list: { pos: [number, number, number]; scale: number; rot: number }[] = [];
     const spots: [number, number][] = [
-      [-9, 10], [10, 6], [-14, -2], [15, -8], [-8, -14], [9, -18],
-      [-17, -20], [18, -24], [-11, -28], [12, -32], [-20, -34], [21, -38],
-      [-7, -46], [8, -48], [-15, -50], [16, -52], [-12, -52], [12, -52], [-19, -48], [19, -50], [-24, 2], [25, -14],
-      [-26, -26], [27, -44],
+      [-13, 4], [14, 0], [-16, -10], [17, -16], [-12, -22], [13, -27],
+      [-19, -30], [20, -36], [-14, -42], [15, -46],
+      [-21, -48], [22, -50], [-26, -18], [27, -30],
     ];
     for (const [x, z] of spots) {
       list.push({
@@ -394,6 +363,88 @@ function Landscape({ mobile }: { mobile: boolean }) {
     [sakura, trees]
   );
 
+
+  return (
+    <group>
+      {/* ground */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, -40]} receiveShadow>
+        <planeGeometry args={[280, 280]} />
+        <meshStandardMaterial
+          map={grassMap ?? undefined}
+          normalMap={grassNormal ?? undefined}
+          normalScale={new THREE.Vector2(0.5, 0.5)}
+          color="#b9d69a"
+          roughness={1}
+        />
+      </mesh>
+      {/* rolling hills */}
+      {[
+        [-58, -8, -24, 36], [60, -9, -40, 40], [-74, -10, -84, 46],
+        [76, -11, -96, 48], [-46, -8, 24, 30], [48, -9, 18, 32],
+      ].map(([x, y, z, r], i) => (
+        <mesh key={i} position={[x, y, z]} scale={[1, 0.42, 1]} receiveShadow>
+          <sphereGeometry args={[r, 32, 24]} />
+          <meshStandardMaterial
+            map={hillGrassMap ?? undefined}
+            color={i % 2 ? "#8fb573" : "#9cbf80"}
+            roughness={1}
+          />
+        </mesh>
+      ))}
+      {/* dirt strip + slate stepping stones (CC BY by Oyugi Mark) to the chapel */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.015, -7]} receiveShadow>
+        <planeGeometry args={[1.9, 54]} />
+        <meshStandardMaterial color="#8a7a5c" roughness={1} />
+      </mesh>
+      {stonePath.map((st, i) => (
+        <group key={i} position={st.pos} rotation={[0, st.rot, 0]}>
+          <primitive object={st.clone} position={[-1.34, 0, 0.04]} scale={[0.55, 3, 0.85]} />
+        </group>
+      ))}
+      {/* all trees: user's Sakura Tree 01 */}
+      {treeClones.map((t, i) => (
+        <primitive
+          key={i}
+          object={t.clone}
+          position={t.pos}
+          scale={t.scale}
+          rotation={[0, t.rot, 0]}
+        />
+      ))}
+    </group>
+  );
+}
+
+/* Decoration layer (pines, grass chunks/tufts, rocks) — mounts only
+   after the visitor starts scrolling, so entry stays light. */
+function MeadowGround({ mobile }: { mobile: boolean }) {
+  /* User's pine (CC BY 4.0 by Wersaus33), optimised 127 KB -> 46 KB */
+  const pine = useSafeGLTF("/models/pine-tree.glb");
+  const pineClones = useMemo(() => {
+    if (!pine) return [];
+    const rand = seeded(31337);
+    const spots: [number, number][] = [
+      [-24, 8], [26, 4], [-27, -14], [28, -24], [-23, -32], [24, -40],
+      [-30, -46], [32, -52], [-19, -52], [18, -58],
+    ];
+    return spots.map(([x, z]) => {
+      const clone = pine.scene.clone(true);
+      clone.traverse((o) => {
+        if ((o as THREE.Mesh).isMesh) {
+          o.castShadow = true;
+          o.receiveShadow = true;
+          const mat = (o as THREE.Mesh).material as THREE.MeshStandardMaterial;
+          if (mat) { mat.alphaTest = 0.4; mat.transparent = false; mat.side = THREE.DoubleSide; }
+        }
+      });
+      return {
+        clone,
+        pos: [x + (rand() - 0.5) * 2, -0.1, z + (rand() - 0.5) * 2] as [number, number, number],
+        scale: 0.85 + rand() * 0.5,
+        rot: rand() * Math.PI * 2,
+      };
+    });
+  }, [pine]);
   /* User's grass chunks (CC Attribution by 3dhdscan) AS the ground cover:
      every sub-mesh of the pack — including its textured ground meshes —
      is instanced in a dense jittered grid from the foreground to the
@@ -432,15 +483,15 @@ function Landscape({ mobile }: { mobile: boolean }) {
     });
     const rand = seeded(123);
     const spots: { pos: [number, number, number]; scale: number; rot: number }[] = [];
-    const stepX = mobile ? 7.2 : 4.4;
-    const stepZ = mobile ? 5.6 : 3.5;
+    const stepX = mobile ? 10.5 : 7.4;
+    const stepZ = mobile ? 8.5 : 5.8;
     for (let x = -27; x <= 27; x += stepX) {
       for (let z = 21; z >= -53; z -= stepZ) {
         const jx = x + (rand() - 0.5) * 2.2;
         if (Math.abs(jx) < 2.1) continue; // keep the stone path clear
         spots.push({
           pos: [jx, -0.06, z + (rand() - 0.5) * 1.8],
-          scale: (mobile ? 2.9 : 2.05) + rand() * 0.5,
+          scale: (mobile ? 4.2 : 3.3) + rand() * 0.7,
           rot: rand() * Math.PI * 2,
         });
       }
@@ -475,7 +526,7 @@ function Landscape({ mobile }: { mobile: boolean }) {
     });
     const rand = seeded(777);
     const spots: { pos: [number, number, number]; scale: number; rot: number }[] = [];
-    const n = mobile ? 55 : 130;
+    const n = mobile ? 34 : 72;
     for (let i = 0; i < n; i++) {
       const side = rand() > 0.5 ? 1 : -1;
       // denser near path edges, sparser far out
@@ -545,16 +596,16 @@ function Landscape({ mobile }: { mobile: boolean }) {
     });
     const rand = seeded(2024);
     const spots: { x: number; z: number; width: number }[] = [];
-    for (let i = 0; i < 14; i++)
+    for (let i = 0; i < 8; i++)
       spots.push({ x: (i % 2 ? 1 : -1) * (1.9 + rand() * 1.1), z: 14 - rand() * 46, width: 0.45 + rand() * 0.7 });
-    for (let i = 0; i < 6; i++)
+    for (let i = 0; i < 4; i++)
       spots.push({ x: (i % 2 ? 1 : -1) * (4.5 + rand() * 5), z: -30 - rand() * 11, width: 0.6 + rand() * 0.8 });
     for (const [x, z] of [[-9, 10], [10, 6], [-14, -2], [15, -8], [-8, -14], [9, -18]])
       spots.push({ x: x + (rand() - 0.5) * 3, z: z + (rand() - 0.5) * 3, width: 0.5 + rand() * 0.6 });
     for (let i = 0; i < 4; i++)
       spots.push({ x: (i % 2 ? 1 : -1) * (4 + rand() * 6), z: 12 + rand() * 6, width: 0.6 + rand() * 0.7 });
     if (!parts.length) return [];
-    const list = mobile ? spots.slice(0, 16) : spots;
+    const list = mobile ? spots.slice(0, 10) : spots;
     return list.map((s, i) => ({
       ...s,
       part: parts[i % parts.length],
@@ -564,51 +615,6 @@ function Landscape({ mobile }: { mobile: boolean }) {
 
   return (
     <group>
-      {/* ground */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, -40]} receiveShadow>
-        <planeGeometry args={[280, 280]} />
-        <meshStandardMaterial
-          map={grassMap ?? undefined}
-          normalMap={grassNormal ?? undefined}
-          normalScale={new THREE.Vector2(0.5, 0.5)}
-          color="#b9d69a"
-          roughness={1}
-        />
-      </mesh>
-      {/* rolling hills */}
-      {[
-        [-58, -8, -24, 36], [60, -9, -40, 40], [-74, -10, -84, 46],
-        [76, -11, -96, 48], [-46, -8, 24, 30], [48, -9, 18, 32],
-      ].map(([x, y, z, r], i) => (
-        <mesh key={i} position={[x, y, z]} scale={[1, 0.42, 1]} receiveShadow>
-          <sphereGeometry args={[r, 32, 24]} />
-          <meshStandardMaterial
-            map={hillGrassMap ?? undefined}
-            color={i % 2 ? "#8fb573" : "#9cbf80"}
-            roughness={1}
-          />
-        </mesh>
-      ))}
-      {/* dirt strip + slate stepping stones (CC BY by Oyugi Mark) to the chapel */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.015, -7]} receiveShadow>
-        <planeGeometry args={[1.9, 54]} />
-        <meshStandardMaterial color="#8a7a5c" roughness={1} />
-      </mesh>
-      {stonePath.map((st, i) => (
-        <group key={i} position={st.pos} rotation={[0, st.rot, 0]}>
-          <primitive object={st.clone} position={[-1.34, 0, 0.04]} scale={[0.55, 3, 0.85]} />
-        </group>
-      ))}
-      {/* all trees: user's Sakura Tree 01 */}
-      {treeClones.map((t, i) => (
-        <primitive
-          key={i}
-          object={t.clone}
-          position={t.pos}
-          scale={t.scale}
-          rotation={[0, t.rot, 0]}
-        />
-      ))}
       {/* pines scattered individually at sides/back, sakura stays main */}
       {pineClones.map((t, i) => (
         <primitive key={i} object={t.clone} position={t.pos} scale={t.scale} rotation={[0, t.rot, 0]} />
@@ -674,7 +680,7 @@ function MeadowExtras({ mobile }: { mobile: boolean }) {
       });
       return clone;
     };
-    const flowers = Array.from({ length: mobile ? 18 : 36 }, (_, i) => {
+    const flowers = Array.from({ length: mobile ? 12 : 22 }, (_, i) => {
       const side = rand() > 0.5 ? 1 : -1;
       const useFlower = i % 2 === 0;
       const model = useFlower ? flower : plant;
@@ -689,7 +695,7 @@ function MeadowExtras({ mobile }: { mobile: boolean }) {
     }).filter((f) => f !== null);
     const palms = !palm
       ? []
-      : ([[-22, 6], [23, -2], [-27, -30], [28, -40], [-16, -52], [18, 15]] as [number, number][])
+      : ([[-25, -4], [26, -12], [-29, -36], [30, -46]] as [number, number][])
       .map(([x, z]) => ({
         clone: prep(palm.scene),
         pos: [x, -0.1, z] as [number, number, number],
@@ -731,7 +737,7 @@ function MeadowExtras({ mobile }: { mobile: boolean }) {
 
 function Petals({ mobile }: { mobile: boolean }) {
   const ref = useRef<THREE.Points>(null!);
-  const count = mobile ? 160 : 380;
+  const count = mobile ? 90 : 190;
   const { positions, speeds } = useMemo(() => {
     const rand = seeded(99);
     const positions = new Float32Array(count * 3);
@@ -801,39 +807,9 @@ function Chapel() {
   return <primitive object={scene} position={[0.2, 0, -36]} scale={3.4} />;
 }
 
-function Mountains() {
-  /* User's snow mountain (CC BY 4.0 by hkp941111), optimised 4 MB -> 159 KB.
-     Background range behind the castle. Model 143 x 33 x 143 m. */
-  const mountain = useSafeGLTF("/models/snow-mountain.glb");
-  const clones = useMemo(
-    () =>
-      !mountain
-        ? []
-        : [
-        { pos: [-38, -2, -128], scale: 0.85, rot: 0.4 },
-        { pos: [34, -2, -138], scale: 1.05, rot: 2.2 },
-        { pos: [2, -3, -158], scale: 1.25, rot: 4.0 },
-      ].map((m) => {
-        const clone = mountain.scene.clone(true);
-        clone.traverse((o) => {
-          if ((o as THREE.Mesh).isMesh) o.receiveShadow = true;
-        });
-        return { ...m, clone };
-      }),
-    [mountain]
-  );
-  return (
-    <group>
-      {clones.map((m, i) => (
-        <primitive key={i} object={m.clone} position={m.pos as [number, number, number]} scale={m.scale} rotation={[0, m.rot, 0]} />
-      ))}
-    </group>
-  );
-}
-
 function Castle() {
   /* User's "Low Poly Black Castle" (CC Attribution by Bl4ckGh0st),
-     optimised 14.3 MB -> 594 KB. Big castle on the hill behind the church. */
+     optimised 14.3 MB -> 224 KB. Castle on a hill, kept small/far so the hero stays readable. */
   const castle = useSafeGLTF("/models/black-castle.glb");
   const scene = useMemo(() => {
     if (!castle) return null;
@@ -848,13 +824,13 @@ function Castle() {
   }, [castle]);
   // model bbox 5 x 2 x 5 m centred at origin
   return (
-    <group position={[17, 4.5, -82]} rotation={[0, -0.35, 0]}>
+    <group position={[26, 3.2, -108]} rotation={[0, -0.35, 0]}>
       {/* hill mound under the castle */}
       <mesh position={[0, -6.5, 0]} scale={[1, 0.32, 1]} receiveShadow>
         <sphereGeometry args={[24, 32, 24]} />
         <meshStandardMaterial color="#5d8448" roughness={1} />
       </mesh>
-      {scene && <primitive object={scene} scale={6.2} />}
+      {scene && <primitive object={scene} scale={4.0} />}
     </group>
   );
 }
@@ -862,7 +838,7 @@ function Castle() {
 function Billboard() {
   const tex = useMemo(makeBillboardTexture, []);
   return (
-    <group position={[8.6, 0, -4]} rotation={[0, -0.42, 0]}>
+    <group position={[11.5, 0, -12]} rotation={[0, -0.48, 0]}>
       {[-2.2, 2.2].map((x) => (
         <mesh key={x} position={[x, 1.7, 0]} castShadow>
           <cylinderGeometry args={[0.11, 0.13, 3.4, 8]} />
@@ -1321,7 +1297,7 @@ function NightSky({ mobile }: { mobile: boolean }) {
     });
     return clone;
   }, [sky]);
-  const count = mobile ? 500 : 1100;
+  const count = mobile ? 320 : 650;
   const positions = useMemo(() => {
     const rand = seeded(1234);
     const arr = new Float32Array(count * 3);
@@ -1444,7 +1420,7 @@ function Clouds({ mobile }: { mobile: boolean }) {
   const puffs = useMemo(() => {
     if (!cloudModel) return [];
     const rand = seeded(555);
-    const n = mobile ? 10 : 16;
+    const n = mobile ? 7 : 11;
     const sunset = Array.from({ length: n }, (_, i) => ({
       x: (rand() - 0.5) * 190,
       y: -4 + rand() * 9,
@@ -1454,7 +1430,7 @@ function Clouds({ mobile }: { mobile: boolean }) {
       warm: rand(),
       hero: false,
     }));
-    const heroSky = Array.from({ length: 4 }, (_, i) => ({
+    const heroSky = Array.from({ length: 3 }, (_, i) => ({
       x: (i % 2 ? 1 : -1) * (30 + rand() * 24),
       y: 21 + rand() * 7,
       z: -70 - rand() * 40,
@@ -1720,7 +1696,7 @@ function Rig() {
         intensity={2.3}
         color="#fff2dd"
         castShadow
-        shadow-mapSize={[2048, 2048]}
+        shadow-mapSize={[1024, 1024]}
         shadow-camera-left={-42}
         shadow-camera-right={42}
         shadow-camera-top={42}
@@ -1734,58 +1710,47 @@ function Rig() {
 
 export default function Scene({ mobile }: { mobile: boolean }) {
   /* Every group sits behind its own error + suspense boundary, so one
-     missing model (or the HDRI) skips just that piece — the camera rig,
-     lights and the rest of the journey keep working. */
+     missing model skips just that piece. Later scenes (hall, night,
+     finale) only mount — and therefore only download — once the
+     visitor scrolls toward them, so the hero loads fast. */
+  const [stage, setStage] = useState(0);
+  useFrame(() => {
+    const p = scrollStore.progress;
+    const next = p > 0.6 ? 4 : p > 0.42 ? 3 : p > 0.16 ? 2 : p > 0.03 ? 1 : 0;
+    if (next > stage) setStage(next);
+  });
   return (
     <>
-      <fog attach="fog" args={["#b9cdd8", 46, 150]} />
-      <Group label="environment">
-        <Environment files="/hdri/golden_gate_hills_1k.hdr" background={false} />
-      </Group>
+      <fog attach="fog" args={["#c8d6da", 52, 165]} />
       <Rig />
       <Group label="day-sky"><DaySky /></Group>
-      <Group label="landscape"><Landscape mobile={mobile} /></Group>
-      <Group label="meadow"><MeadowExtras mobile={mobile} /></Group>
+      <Group label="landscape"><Landscape /></Group>
       <Group label="petals"><Petals mobile={mobile} /></Group>
       <Group label="church"><Chapel /></Group>
-      <Group label="mountains"><Mountains /></Group>
-      <Group label="castle"><Castle /></Group>
-      <Group label="billboard"><Billboard /></Group>
-      <Group label="benches"><Benches /></Group>
       <Group label="floating-note"><FloatingNote /></Group>
-      <Group label="hall"><Hall /></Group>
-      <Group label="night-sky"><NightSky mobile={mobile} /></Group>
-      <Group label="clouds"><Clouds mobile={mobile} /></Group>
-      <Group label="airplane"><Airplane /></Group>
-      <Group label="birds"><Birds /></Group>
+      {stage >= 1 && (
+        <>
+          <Group label="meadow-ground"><MeadowGround mobile={mobile} /></Group>
+          <Group label="meadow"><MeadowExtras mobile={mobile} /></Group>
+          <Group label="castle"><Castle /></Group>
+          <Group label="billboard"><Billboard /></Group>
+          <Group label="benches"><Benches /></Group>
+        </>
+      )}
+      {stage >= 2 && <Group label="hall"><Hall /></Group>}
+      {stage >= 3 && <Group label="night-sky"><NightSky mobile={mobile} /></Group>}
+      {stage >= 4 && (
+        <>
+          <Group label="clouds"><Clouds mobile={mobile} /></Group>
+          <Group label="airplane"><Airplane /></Group>
+          <Group label="birds"><Birds /></Group>
+        </>
+      )}
     </>
   );
 }
 
+/* Hero essentials only — every other model loads on scroll. */
 useGLTF.preload("/models/small-church.glb");
-useGLTF.preload("/models/starry-sky.glb");
-useGLTF.preload("/models/black-castle.glb");
-useGLTF.preload("/models/pine-tree.glb");
-useGLTF.preload("/models/airliner.glb");
-useGLTF.preload("/models/grass-chunks.glb");
-useGLTF.preload("/models/historic-pillar.glb");
-useGLTF.preload("/models/metal-lantern.glb");
-useGLTF.preload("/models/stylized-clouds.glb");
-useGLTF.preload("/models/fireball-sun.glb");
-useGLTF.preload("/models/day-skybox.glb");
-useGLTF.preload("/models/sunset-skybox.glb");
-useGLTF.preload("/models/grass-tufts.glb");
-useGLTF.preload("/models/flower.glb");
-useGLTF.preload("/models/flowering-plant.glb");
-useGLTF.preload("/models/palm-tree.glb");
-useGLTF.preload("/models/street-lamp.glb");
-useGLTF.preload("/models/snow-mountain.glb");
-useGLTF.preload("/models/old-table.glb");
-useGLTF.preload("/models/mosswood-chair.glb");
-useGLTF.preload("/models/victorian-bookshelf.glb");
-useGLTF.preload("/models/moon.glb");
-useGLTF.preload("/models/rocks.glb");
 useGLTF.preload("/models/sakura-tree.glb");
-useGLTF.preload("/models/birds.glb");
-useGLTF.preload("/models/park-bench.glb");
 useGLTF.preload("/models/stepping-stones.glb");

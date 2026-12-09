@@ -70,7 +70,6 @@ export function SiteFooter() {
         <span>“Grass” by Cosmic_dust, CC Attribution</span>
         <span>“Flower” by alexerhart, “Flowering Plant” by yanix, “Coconut Palm” by iGauravRajput, CC BY 4.0</span>
         <span>“Low poly street lamp” by kotelev, CC Attribution</span>
-        <span>“Snow Mountain” by hkp941111, CC BY 4.0</span>
         <span>“Old table” by EricKos, “Mosswood chair” by iGauravRajput, CC BY 4.0</span>
         <span>“Victorian Bookshelf” by Jonnie, “moon” by Waiz, CC Attribution</span>
         <span>
@@ -89,7 +88,6 @@ export function SiteFooter() {
         <span>“Metal hanging lantern” by Qwert Models, CC Attribution</span>
         <span>“Stylized clouds” by lavakongen, CC BY 4.0</span>
         <span>“Fireball | energy sphere” by DaBoRi, CC Attribution</span>
-        <span>“Forest Clearing 1 Ground Skybox” by Luis Vidal, CC BY 4.0</span>
         <span>“Skybox Pink Beach and Fantasy Sky” by skybox3dArchitect, CC Attribution</span>
         <span>Poster images via TMDB — © respective owners. This product uses the TMDB API but is not endorsed or certified by TMDB.</span>
         <span>“Free Rock Assets Pack” by JonhGillessen, CC Attribution</span>
@@ -98,7 +96,6 @@ export function SiteFooter() {
         <span>“Birds” by Zacxophone, Sketchfab Standard</span>
         <span>“Wooden Park Bench” by TheMadraver, CC Attribution</span>
         <span>“Slate Stepping Stones” by Oyugi Mark, CC BY 4.0</span>
-        <span>HDRI, CC0</span>
       </div>
       <div className="copy">© 2026 Aiman Uddin Siam. Built in Bangladesh.</div>
     </footer>

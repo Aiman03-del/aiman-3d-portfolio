@@ -92,7 +92,7 @@ function WorkCarousel({ interactive }: { interactive: boolean }) {
           <div className="browser-body" style={{ background: project.surface }}>
             {project.image ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={project.image} alt={`${project.name} homepage`} />
+              <img src={project.image} alt={`${project.name} homepage`} loading="lazy" />
             ) : (
               <div className="mock-site" style={{ color: "#f3ede2" }}>
                 <div className="mock-kind">{project.kind}</div>
@@ -351,7 +351,7 @@ export default function Experience() {
         <div className="canvas-wrap">
           <Canvas
             shadows
-            dpr={[1, 1.75]}
+            dpr={mobile ? [1, 1] : [1, 1.5]}
             gl={{ antialias: true, powerPreference: "high-performance" }}
             camera={{ fov: 46, near: 0.1, far: 420, position: [0, 5.6, 27] }}
           >
@@ -473,8 +473,8 @@ export default function Experience() {
           mthirshath, “Low Poly Black Castle” by Bl4ckGh0st, “Starry night
           sky” by Aliaksandr.melas — CC Attribution · “Simple grass chunks” by 3dhdscan, “Tileable
           Stylized Wooden Floor Texture” by JennyB, “Historic Pillar” by
-          PionX, “Metal hanging lantern” by Qwert Models, “Stylized clouds” by lavakongen, “Fireball” by DaBoRi, “Forest Clearing Skybox” by Luis Vidal, “Pink Beach Skybox” by skybox3dArchitect, “Free Rock Assets Pack” by JonhGillessen, “Low
-          Poly Airliner” by Mauro3D, “Sakura Tree 01” by Jogoss, “Pine Tree” by Wersaus33, “Generic grass” by Aartee, “Grass” by Cosmic_dust, “Flower” by alexerhart, “Flowering Plant” by yanix, “Coconut Palm” by iGauravRajput, “Street Lamp” by kotelev, “Snow Mountain” by hkp941111, “Old table” by EricKos, “Mosswood chair” by iGauravRajput, “Victorian Bookshelf” by Jonnie, “moon” by Waiz — CC
+          PionX, “Metal hanging lantern” by Qwert Models, “Stylized clouds” by lavakongen, “Fireball” by DaBoRi, “Pink Beach Skybox” by skybox3dArchitect, “Free Rock Assets Pack” by JonhGillessen, “Low
+          Poly Airliner” by Mauro3D, “Sakura Tree 01” by Jogoss, “Pine Tree” by Wersaus33, “Generic grass” by Aartee, “Grass” by Cosmic_dust, “Flower” by alexerhart, “Flowering Plant” by yanix, “Coconut Palm” by iGauravRajput, “Street Lamp” by kotelev, “Old table” by EricKos, “Mosswood chair” by iGauravRajput, “Victorian Bookshelf” by Jonnie, “moon” by Waiz — CC
           Attribution · “Birds” by Zacxophone, Sketchfab Standard · “Wooden Park Bench” by TheMadraver, CC Attribution · “Slate Stepping Stones” by Oyugi Mark, CC BY 4.0 · Poster images via TMDB, © respective owners; not endorsed or certified by TMDB
         </p>
       </section>
