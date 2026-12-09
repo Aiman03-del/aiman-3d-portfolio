@@ -94,17 +94,17 @@ button { font-family: inherit; cursor: pointer; }
 .ov-what::before, .ov-hall::before, .ov-favourites::before,
 .ov-stars::before, .ov-next::before, .ov-finale::before {
   content: ""; position: absolute; inset: 0;
-  background: radial-gradient(ellipse 72% 52% at 50% 50%, rgba(12,9,5,0.42), rgba(12,9,5,0) 72%);
+  background: radial-gradient(ellipse 88% 62% at 50% 50%, rgba(10,7,4,0.66), rgba(10,7,4,0.28) 55%, rgba(10,7,4,0) 78%);
 }
 .overlay h1, .overlay h2 {
   font-family: var(--font-serif), Georgia, serif; font-weight: 300;
   font-size: clamp(36px, 6.4vw, 76px); line-height: 1.08; max-width: 15ch;
-  text-shadow: 0 2px 34px rgba(20, 16, 10, 0.55), 0 1px 6px rgba(20,16,10,0.35);
+  text-shadow: 0 2px 34px rgba(10, 7, 4, 0.85), 0 1px 8px rgba(10,7,4,0.7), 0 0 2px rgba(10,7,4,0.6);
 }
 .overlay p.lede {
   margin-top: 24px; max-width: 52ch; font-size: clamp(14px, 1.6vw, 16.5px);
-  line-height: 1.75; color: var(--ink-dim);
-  text-shadow: 0 1px 18px rgba(20, 16, 10, 0.65), 0 1px 4px rgba(20,16,10,0.4);
+  line-height: 1.75; color: rgba(247, 241, 230, 0.92);
+  text-shadow: 0 1px 18px rgba(10, 7, 4, 0.9), 0 1px 5px rgba(10,7,4,0.75);
 }
 .overlay .cta-row { margin-top: 34px; display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; }
 
