@@ -7,6 +7,7 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Lenis from "lenis";
 import Scene from "./Scene";
+import SafeBoundary from "./ErrorBoundary";
 import { TopBar } from "./Chrome";
 import { projects, seedStars, links, type StarEntry } from "@/lib/data";
 import { scrollStore } from "@/lib/store";
@@ -339,18 +340,27 @@ export default function Experience() {
     <div ref={root}>
       <Loader />
       <TopBar />
-      <div className="canvas-wrap">
-        <Canvas
-          shadows
-          dpr={[1, 1.75]}
-          gl={{ antialias: true, powerPreference: "high-performance" }}
-          camera={{ fov: 46, near: 0.1, far: 420, position: [0, 5.6, 27] }}
-        >
-          <Suspense fallback={null}>
-            <Scene mobile={mobile} />
-          </Suspense>
-        </Canvas>
-      </div>
+      {/* If WebGL/the canvas itself fails, keep the page (text, links,
+          scroll journey) alive over a calm sky gradient instead of
+          crashing to an error screen. Scene groups have their own
+          boundaries inside the canvas. */}
+      <SafeBoundary
+        label="canvas"
+        fallback={<div className="canvas-wrap canvas-fallback" aria-hidden />}
+      >
+        <div className="canvas-wrap">
+          <Canvas
+            shadows
+            dpr={[1, 1.75]}
+            gl={{ antialias: true, powerPreference: "high-performance" }}
+            camera={{ fov: 46, near: 0.1, far: 420, position: [0, 5.6, 27] }}
+          >
+            <Suspense fallback={null}>
+              <Scene mobile={mobile} />
+            </Suspense>
+          </Canvas>
+        </div>
+      </SafeBoundary>
       <div className="progress-rail">
         <i />
       </div>

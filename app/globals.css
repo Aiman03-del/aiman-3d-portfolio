@@ -77,6 +77,10 @@ button { font-family: inherit; cursor: pointer; }
 /* ---------- Journey / overlays ---------- */
 .journey { position: relative; height: 950vh; }
 .canvas-wrap { position: fixed; inset: 0; z-index: 0; }
+/* shown only if the 3D canvas itself fails — page text stays readable */
+.canvas-fallback {
+  background: linear-gradient(180deg, #b9cdd8 0%, #d9c9ae 55%, #e8a37c 100%);
+}
 .canvas-wrap canvas { display: block; }
 
 .overlay {
