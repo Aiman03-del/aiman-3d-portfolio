@@ -353,6 +353,7 @@ export default function Experience() {
             shadows
             dpr={mobile ? [1, 1] : [1, 1.5]}
             gl={{ antialias: true, powerPreference: "high-performance" }}
+            onCreated={({ gl }) => { gl.toneMappingExposure = 1.12; }}
             camera={{ fov: mobile ? 64 : 46, near: 0.1, far: 420, position: [0, 5.6, 27] }}
           >
             <Suspense fallback={null}>

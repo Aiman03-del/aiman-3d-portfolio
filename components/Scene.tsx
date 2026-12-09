@@ -254,9 +254,9 @@ function DaySky() {
         fragmentShader={`varying vec3 vPos; uniform float uOpacity;
           void main(){
             float h = clamp(normalize(vPos).y * 0.5 + 0.5, 0.0, 1.0);
-            vec3 horizon = vec3(0.93, 0.90, 0.82);
-            vec3 mid     = vec3(0.78, 0.85, 0.88);
-            vec3 zenith  = vec3(0.55, 0.70, 0.82);
+            vec3 horizon = vec3(0.98, 0.88, 0.74);
+            vec3 mid     = vec3(0.66, 0.81, 0.90);
+            vec3 zenith  = vec3(0.36, 0.62, 0.86);
             vec3 col = mix(horizon, mid, smoothstep(0.42, 0.58, h));
             col = mix(col, zenith, smoothstep(0.58, 0.9, h));
             gl_FragColor = vec4(col, uOpacity);
@@ -348,7 +348,7 @@ function Landscape() {
               mat.transparent = false;
               mat.side = THREE.DoubleSide;
               // gentle per-tree pink variation
-              mat.color.setHSL(0.95 + rand() * 0.03, 0.45, 0.86 + rand() * 0.1);
+              mat.color.setHSL(0.94 + rand() * 0.04, 0.62, 0.8 + rand() * 0.1);
               (o as THREE.Mesh).material = mat;
             }
           }
@@ -374,7 +374,7 @@ function Landscape() {
           map={grassMap ?? undefined}
           normalMap={grassNormal ?? undefined}
           normalScale={new THREE.Vector2(0.5, 0.5)}
-          color="#b9d69a"
+          color="#9cc474"
           roughness={1}
         />
       </mesh>
@@ -387,7 +387,7 @@ function Landscape() {
           <sphereGeometry args={[r, 32, 24]} />
           <meshStandardMaterial
             map={hillGrassMap ?? undefined}
-            color={i % 2 ? "#8fb573" : "#9cbf80"}
+            color={i % 2 ? "#7cab58" : "#8cba66"}
             roughness={1}
           />
         </mesh>
@@ -472,12 +472,12 @@ function MeadowGround({ mobile }: { mobile: boolean }) {
           // the pack's own grass-ground texture, tinted to blend with terrain
           mat.alphaTest = 0.38;
           mat.transparent = false;
-          mat.color.set("#8fbf6d");
+          mat.color.set("#7fb85c");
         } else {
           mat.alphaTest = 0.48;
           mat.transparent = false;
           mat.side = THREE.DoubleSide;
-          mat.color.set("#a8c686");
+          mat.color.set("#93c46e");
         }
         parts.push({ geo, mat });
       }
@@ -725,7 +725,7 @@ function MeadowExtras({ mobile }: { mobile: boolean }) {
           <primitive object={l.clone} position={[1.1, 1.05, -0.77]} scale={55} />
           <mesh position={[0, 3.55, 0]}>
             <sphereGeometry args={[0.17, 14, 12]} />
-            <meshStandardMaterial color="#ffe3b0" emissive="#ffb45e" emissiveIntensity={2.4} />
+            <meshStandardMaterial color="#ffe3b0" emissive="#ffb45e" emissiveIntensity={3.2} />
           </mesh>
           {l.light && (
             <pointLight position={[0, 3.55, 0]} intensity={26} distance={17} decay={1.9} color="#ffc27d" />
@@ -774,7 +774,7 @@ function Petals({ mobile }: { mobile: boolean }) {
         <bufferAttribute attach="attributes-position" args={[positions, 3]} />
       </bufferGeometry>
       <pointsMaterial
-        color="#f3c6d3"
+        color="#f7a8c4"
         size={0.16}
         transparent
         opacity={0.9}
@@ -1491,8 +1491,8 @@ function Clouds({ mobile }: { mobile: boolean }) {
             void main(){
               float h = clamp(normalize(vPos).y * 0.5 + 0.5, 0.0, 1.0);
               vec3 peach = vec3(0.99, 0.72, 0.47);
-              vec3 pink  = vec3(0.94, 0.53, 0.55);
-              vec3 purple= vec3(0.36, 0.27, 0.48);
+              vec3 pink  = vec3(0.96, 0.45, 0.58);
+              vec3 purple= vec3(0.32, 0.22, 0.52);
               vec3 col = mix(peach, pink, smoothstep(0.32, 0.58, h));
               col = mix(col, purple, smoothstep(0.58, 0.92, h));
               gl_FragColor = vec4(col, uOpacity);
@@ -1680,14 +1680,14 @@ function Rig() {
     // sun: warm daylight → dim interior → moonlight → sunset glow
     const day = 1 - THREE.MathUtils.clamp((p - 0.3) / 0.15, 0, 1);
     const sunset = THREE.MathUtils.clamp((p - 0.78) / 0.12, 0, 1);
-    sun.current.intensity = 0.25 + day * 2.1 + sunset * 1.7;
+    sun.current.intensity = 0.25 + day * 2.45 + sunset * 1.9;
     sun.current.color.set(sunset > 0.4 ? "#ffb37c" : "#fff2dd");
     hemi.current.intensity = 0.32 + day * 0.5 + sunset * 0.3;
   });
 
   return (
     <>
-      <hemisphereLight ref={hemi} args={["#cfe0ea", "#5d7a48", 0.8]} />
+      <hemisphereLight ref={hemi} args={["#bcd9f2", "#5d7a48", 0.85]} />
       <directionalLight
         ref={sun}
         position={[26, 38, 12]}
