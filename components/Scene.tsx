@@ -61,6 +61,17 @@ function Group({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
+function StageGate({ min = 0, max = 1, children }: { min?: number; max?: number; children: ReactNode }) {
+  const ref = useRef<THREE.Group>(null!);
+  useFrame(() => {
+    if (ref.current) {
+      const p = scrollStore.progress;
+      ref.current.visible = p >= min && p <= max;
+    }
+  });
+  return <group ref={ref}>{children}</group>;
+}
+
 /* ------------------------------------------------------------------ */
 /* Camera journey keyframes: [progress, position, lookAt]              */
 /* ------------------------------------------------------------------ */
@@ -68,9 +79,9 @@ const KEYS: [number, [number, number, number], [number, number, number]][] = [
   [0.0, [0, 5.6, 27], [0, 4.4, -26]], // hero hillside
   [0.13, [0, 5.6, 2], [0, 4.2, -36]], // approaching the chapel
   [0.25, [0, 4.4, -38], [0, 4.2, -80]], // through the ruin, toward the hall
-  [0.37, [0, 4.2, -64], [0, 4.4, -102]], // inside the hall — selected work
-  [0.5, [-8, 4.4, -84], [3, 4.6, -104]], // poster wall pan →
-  [0.61, [8, 4.4, -84], [-3, 4.6, -104]], // ← poster wall pan
+  [0.37, [0, 5.6, -64], [0, 5.4, -102]], // inside the hall — selected work
+  [0.5, [-2.6, 5.4, -80], [0.6, 5.6, -104]], // poster wall pan →
+  [0.61, [2.6, 5.4, -80], [-0.6, 5.6, -104]], // ← poster wall pan
   [0.72, [0, 12.5, -90], [4, 34, -160]], // rising to the night sky
   [0.84, [0, 14, -138], [0, 11, -196]], // sunset clouds
   [0.93, [3, 12.8, -162], [0, 12, -200]], // plane approach
@@ -83,7 +94,7 @@ const SKY: [number, string, number][] = [
   [0.2, "#c3cfd2", 0.5],
   [0.37, "#4a3a2c", 0.22],
   [0.61, "#3a2f26", 0.18],
-  [0.64, "#101a30", 0.1],
+  [0.63, "#050a18", 0.06],
   [0.72, "#070d1a", 0.05],
   [0.84, "#e8a37c", 0.32],
   [1.0, "#f2b183", 0.38],
@@ -242,7 +253,7 @@ function DaySky() {
   });
   return (
     <mesh position={[0, 8, -60]} renderOrder={-11}>
-      <sphereGeometry args={[240, 24, 16]} />
+      <sphereGeometry args={[240, 16, 12]} />
       <shaderMaterial
         ref={mat}
         side={THREE.BackSide}
@@ -391,7 +402,7 @@ function Landscape() {
         [76, -11, -96, 48], [-46, -8, 24, 30], [48, -9, 18, 32],
       ].map(([x, y, z, r], i) => (
         <mesh key={i} position={[x, y, z]} scale={[1, 0.42, 1]} receiveShadow>
-          <sphereGeometry args={[r, 32, 24]} />
+          <sphereGeometry args={[r, 20, 14]} />
           <meshStandardMaterial
             map={hillGrassMap ?? undefined}
             color={i % 2 ? "#7cab58" : "#8cba66"}
@@ -525,15 +536,15 @@ function MeadowGround({ mobile }: { mobile: boolean }) {
     });
     const rand = seeded(123);
     const spots: { pos: [number, number, number]; scale: number; rot: number }[] = [];
-    const stepX = mobile ? 10.5 : 7.4;
-    const stepZ = mobile ? 8.5 : 5.8;
+    const stepX = mobile ? 13 : 8.6;
+    const stepZ = mobile ? 10 : 6.6;
     for (let x = -27; x <= 27; x += stepX) {
       for (let z = 13; z >= -46; z -= stepZ) {
         const jx = x + (rand() - 0.5) * 2.2;
-        if (Math.abs(jx) < 3.6) continue; // keep path + camera lane clear
+        if (Math.abs(jx) < 6.2) continue; // wide clear lane: no foreground shards in What-I-do
         spots.push({
           pos: [jx, -0.06, z + (rand() - 0.5) * 1.8],
-          scale: (mobile ? 3.4 : 2.7) + rand() * 0.6,
+          scale: (mobile ? 2.1 : 2.5) + rand() * 0.5,
           rot: rand() * Math.PI * 2,
         });
       }
@@ -568,11 +579,11 @@ function MeadowGround({ mobile }: { mobile: boolean }) {
     });
     const rand = seeded(777);
     const spots: { pos: [number, number, number]; scale: number; rot: number }[] = [];
-    const n = mobile ? 34 : 72;
+    const n = mobile ? 18 : 52;
     for (let i = 0; i < n; i++) {
       const side = rand() > 0.5 ? 1 : -1;
       // denser near path edges, sparser far out
-      const x = side * (2.9 + Math.pow(rand(), 1.6) * 23);
+      const x = side * (4.6 + Math.pow(rand(), 1.6) * 21);
       spots.push({
         pos: [x, -0.03, 13 - rand() * 58],
         scale: 0.75 + rand() * 0.85,
@@ -638,8 +649,8 @@ function MeadowGround({ mobile }: { mobile: boolean }) {
     });
     const rand = seeded(2024);
     const spots: { x: number; z: number; width: number }[] = [];
-    for (let i = 0; i < 8; i++)
-      spots.push({ x: (i % 2 ? 1 : -1) * (1.9 + rand() * 1.1), z: 14 - rand() * 46, width: 0.45 + rand() * 0.7 });
+    for (let i = 0; i < 6; i++)
+      spots.push({ x: (i % 2 ? 1 : -1) * (5.2 + rand() * 2.2), z: 8 - rand() * 40, width: 0.4 + rand() * 0.55 });
     for (let i = 0; i < 4; i++)
       spots.push({ x: (i % 2 ? 1 : -1) * (4.5 + rand() * 5), z: -30 - rand() * 11, width: 0.6 + rand() * 0.8 });
     for (const [x, z] of [[-9, 10], [10, 6], [-14, -2], [15, -8], [-8, -14], [9, -18]])
@@ -647,7 +658,7 @@ function MeadowGround({ mobile }: { mobile: boolean }) {
     for (let i = 0; i < 4; i++)
       spots.push({ x: (i % 2 ? 1 : -1) * (4 + rand() * 6), z: 12 + rand() * 6, width: 0.6 + rand() * 0.7 });
     if (!parts.length) return [];
-    const list = mobile ? spots.slice(0, 10) : spots;
+    const list = mobile ? spots.slice(0, 6) : spots.slice(0, 16);
     return list.map((s, i) => ({
       ...s,
       part: parts[i % parts.length],
@@ -657,7 +668,7 @@ function MeadowGround({ mobile }: { mobile: boolean }) {
 
   const gateRef = useRef<THREE.Group>(null!);
   useFrame(() => {
-    if (gateRef.current) gateRef.current.visible = scrollStore.progress < 0.3;
+    if (gateRef.current) gateRef.current.visible = scrollStore.progress < 0.19;
   });
   return (
     <group ref={gateRef}>
@@ -726,14 +737,14 @@ function MeadowExtras({ mobile }: { mobile: boolean }) {
       });
       return clone;
     };
-    const flowers = Array.from({ length: mobile ? 12 : 22 }, (_, i) => {
+    const flowers = Array.from({ length: mobile ? 8 : 18 }, (_, i) => {
       const side = rand() > 0.5 ? 1 : -1;
       const useFlower = i % 2 === 0;
       const model = useFlower ? flower : plant;
       if (!model) return null;
       return {
         clone: prep(model.scene),
-        pos: [side * (3.1 + Math.pow(rand(), 1.5) * 19), 0, 13 - rand() * 58] as [number, number, number],
+        pos: [side * (4.8 + Math.pow(rand(), 1.5) * 17), 0, 10 - rand() * 52] as [number, number, number],
         scale: useFlower ? 0.005 + rand() * 0.003 : 0.9 + rand() * 0.8,
         offset: useFlower ? [-11.81, 3.6, -21.57] : [-0.116, 0, -0.077],
         rot: rand() * Math.PI * 2,
@@ -750,14 +761,14 @@ function MeadowExtras({ mobile }: { mobile: boolean }) {
       }));
     const lamps = !lamp ? [] : Array.from({ length: 6 }, (_, i) => ({
       clone: prep(lamp.scene),
-      pos: [(i % 2 ? 1 : -1) * 3.6, 0, 9 - i * 7.5] as [number, number, number],
+      pos: [(i % 2 ? 1 : -1) * 5.4, 0, 6 - i * 7.5] as [number, number, number],
       light: i === 2 || i === 4,
     }));
     return { flowers, palms, lamps };
   }, [flower, plant, palm, lamp, mobile]);
   const gateRef = useRef<THREE.Group>(null!);
   useFrame(() => {
-    if (gateRef.current) gateRef.current.visible = scrollStore.progress < 0.3;
+    if (gateRef.current) gateRef.current.visible = scrollStore.progress < 0.19;
   });
   return (
     <group ref={gateRef}>
@@ -787,7 +798,7 @@ function MeadowExtras({ mobile }: { mobile: boolean }) {
 
 function Petals({ mobile }: { mobile: boolean }) {
   const ref = useRef<THREE.Points>(null!);
-  const count = mobile ? 90 : 190;
+  const count = mobile ? 45 : 140;
   const { positions, speeds } = useMemo(() => {
     const rand = seeded(99);
     const positions = new Float32Array(count * 3);
@@ -877,7 +888,7 @@ function Castle() {
     <group position={[31, 3.2, -120]} rotation={[0, -0.35, 0]}>
       {/* hill mound under the castle */}
       <mesh position={[0, -6.5, 0]} scale={[1, 0.32, 1]} receiveShadow>
-        <sphereGeometry args={[24, 32, 24]} />
+        <sphereGeometry args={[24, 20, 14]} />
         <meshStandardMaterial color="#5d8448" roughness={1} />
       </mesh>
       {scene && <primitive object={scene} scale={4.0} />}
@@ -982,7 +993,7 @@ function FloatingNote() {
 /* ------------------------------------------------------------------ */
 /* Interior hall + poster lightbox wall                                */
 /* ------------------------------------------------------------------ */
-function Hall() {
+function Hall({ mobile }: { mobile: boolean }) {
   const hallGroup = useRef<THREE.Group>(null!);
   /* Real TMDB poster images (w342, via CineOrbit) in the lightboxes */
   const posterTextures = useSafeTextures(favourites.map((f) => f.poster));
@@ -990,7 +1001,7 @@ function Hall() {
     if (!posterTextures) return;
     for (const tex of posterTextures) {
       tex.colorSpace = THREE.SRGBColorSpace;
-      tex.anisotropy = 4;
+      tex.anisotropy = 8;
     }
   }, [posterTextures]);
   const labelTextures = useMemo(
@@ -1107,7 +1118,7 @@ function Hall() {
     // hide the hall (brown exterior block) from hero/outside views;
     // reveal as the camera flies through the church toward it
     if (hallGroup.current)
-      hallGroup.current.visible = scrollStore.progress > 0.17;
+      hallGroup.current.visible = scrollStore.progress > 0.17 && scrollStore.progress < 0.64;
     const t = state.clock.elapsedTime;
     lanternRefs.current.forEach((g, i) => {
       if (!g) return;
@@ -1207,12 +1218,12 @@ function Hall() {
             lanternRefs.current[i] = el;
           }}
         >
-          <mesh position={[0, -0.95, 0]}>
-            <cylinderGeometry args={[0.035, 0.035, 1.9, 6]} />
+          <mesh position={[0, -1.3, 0]}>
+            <cylinderGeometry args={[0.035, 0.035, 2.6, 6]} />
             <meshStandardMaterial color="#2c2118" roughness={0.8} metalness={0.4} />
           </mesh>
-          {l.clone && <primitive object={l.clone} position={[0, -3.05, 0]} scale={1.15} />}
-          <mesh position={[0, -3.05, 0]}>
+          {l.clone && <primitive object={l.clone} position={[0, -3.85, 0]} scale={1.15} />}
+          <mesh position={[0, -3.85, 0]}>
             <sphereGeometry args={[0.3, 18, 14]} />
             <meshStandardMaterial
               color="#ffd9a0"
@@ -1222,7 +1233,7 @@ function Hall() {
           </mesh>
           {(i === 1 || i === 3) && (
             <pointLight
-              position={[0, -3.1, 0]}
+              position={[0, -3.9, 0]}
               intensity={55}
               distance={34}
               decay={1.9}
@@ -1260,18 +1271,21 @@ function Hall() {
       )}
       {/* poster lightboxes on the back wall */}
       {favourites.map((f, i) => {
-        const col = i % 5;
-        const row = Math.floor(i / 5);
-        const x = -11.6 + col * 5.8;
-        const y = row === 0 ? 7.6 : 3.6;
+        const cols = mobile ? 3 : 5;
+        const col = i % cols;
+        const row = Math.floor(i / cols);
+        const x = mobile ? -4.6 + col * 4.6 : -11.6 + col * 5.8;
+        const y = mobile ? 9.4 - row * 4.35 : row === 0 ? 7.6 : 3.6;
+        const pw = mobile ? 3.5 : 3.1;
+        const ph = mobile ? 4.9 : 4.35;
         return (
           <group key={f.title} position={[x, y, -104.55]}>
             <mesh>
-              <boxGeometry args={[3.1, 4.35, 0.18]} />
+              <boxGeometry args={[pw, ph, 0.18]} />
               <meshStandardMaterial color="#241a10" roughness={0.7} />
             </mesh>
-            <mesh position={[0, 0.18, 0.12]}>
-              <planeGeometry args={[2.7, 3.72]} />
+            <mesh position={[0, 0.22, 0.12]}>
+              <planeGeometry args={[pw - 0.4, ph - 0.63]} />
               <meshBasicMaterial
                 map={posterTextures?.[i] ?? undefined}
                 color={posterTextures?.[i] ? "#ffffff" : "#3a2c1e"}
@@ -1279,8 +1293,8 @@ function Hall() {
               />
             </mesh>
             {/* title label under the poster */}
-            <mesh position={[0, -1.92, 0.12]}>
-              <planeGeometry args={[2.7, 0.34]} />
+            <mesh position={[0, -ph / 2 + 0.28, 0.12]}>
+              <planeGeometry args={[pw - 0.4, 0.34]} />
               <meshBasicMaterial map={labelTextures[i]} />
             </mesh>
           </group>
@@ -1311,7 +1325,7 @@ function NightSky({ mobile }: { mobile: boolean }) {
         const src = (o as THREE.Mesh).material as THREE.MeshStandardMaterial;
         const mat = src.clone();
         mat.emissive = new THREE.Color("#f4ecd4");
-        mat.emissiveIntensity = 1.5;
+        mat.emissiveIntensity = 2.3;
         if (src.map) mat.emissiveMap = src.map;
         mat.transparent = true;
         mat.opacity = 0;
@@ -1331,7 +1345,7 @@ function NightSky({ mobile }: { mobile: boolean }) {
         const src = (o as THREE.Mesh).material as THREE.MeshStandardMaterial;
         const mat = new THREE.MeshBasicMaterial({
           map: src.map ?? undefined,
-          color: "#7787ad", // multiply down: the photosphere reads pale
+          color: "#26365a", // multiply hard down: full dark night, not grey-blue day
           side: THREE.DoubleSide,
           transparent: true,
           opacity: 0,
@@ -1345,7 +1359,7 @@ function NightSky({ mobile }: { mobile: boolean }) {
     });
     return clone;
   }, [sky]);
-  const count = mobile ? 320 : 650;
+  const count = mobile ? 190 : 480;
   const positions = useMemo(() => {
     const rand = seeded(1234);
     const arr = new Float32Array(count * 3);
@@ -1364,7 +1378,7 @@ function NightSky({ mobile }: { mobile: boolean }) {
     const p = scrollStore.progress;
     const fade =
       THREE.MathUtils.clamp((p - 0.62) / 0.08, 0, 1) *
-      THREE.MathUtils.clamp((0.86 - p) / 0.06, 0, 1);
+      THREE.MathUtils.clamp((0.8 - p) / 0.04, 0, 1);
     (stars.current.material as THREE.PointsMaterial).opacity = fade * 0.95;
     for (const m of skyMats.current) m.opacity = fade;
     for (const m of moonMats.current) m.opacity = fade;
@@ -1375,14 +1389,14 @@ function NightSky({ mobile }: { mobile: boolean }) {
     const p = scrollStore.progress;
     const fade =
       THREE.MathUtils.clamp((p - 0.6) / 0.07, 0, 1) *
-      THREE.MathUtils.clamp((0.87 - p) / 0.05, 0, 1);
+      THREE.MathUtils.clamp((0.8 - p) / 0.04, 0, 1);
     if (domeMat.current) domeMat.current.opacity = fade;
   });
   return (
     <group>
       {/* forced dark night dome behind everything in this stage */}
       <mesh position={[0, 10, -150]} renderOrder={-12}>
-        <sphereGeometry args={[260, 24, 16]} />
+        <sphereGeometry args={[260, 16, 12]} />
         <meshBasicMaterial
           ref={domeMat}
           color="#040814"
@@ -1396,7 +1410,7 @@ function NightSky({ mobile }: { mobile: boolean }) {
       {/* starry photosphere backdrop (model radius ~177) */}
       {skyScene && <primitive object={skyScene} position={[0, 6, -150]} scale={0.82} />}
       {moonScene && (
-        <group position={[1.5, 41, -200]} scale={2.0}>
+        <group position={[0, 49, -205]} scale={1.65}>
           <primitive object={moonScene} position={[-0.1, -4.24, 2.92]} />
         </group>
       )}
@@ -1489,11 +1503,11 @@ function Clouds({ mobile }: { mobile: boolean }) {
   const puffs = useMemo(() => {
     if (!cloudModel) return [];
     const rand = seeded(555);
-    const n = mobile ? 7 : 11;
+    const n = mobile ? 5 : 9;
     const sunset = Array.from({ length: n }, (_, i) => ({
-      x: (i % 2 ? 1 : -1) * (20 + rand() * 48),
-      y: -7 + rand() * 6,
-      z: -185 - rand() * 65,
+      x: (i % 2 ? 1 : -1) * (30 + rand() * 46),
+      y: -11 + rand() * 5,
+      z: -218 - rand() * 45,
       scale: 1.05 + rand() * 1.15,
       rot: rand() * Math.PI * 2,
       warm: rand(),
@@ -1543,7 +1557,7 @@ function Clouds({ mobile }: { mobile: boolean }) {
     <group ref={rootRef}>
       {/* rich sunset gradient sky dome: peach -> pink -> purple */}
       <mesh position={[0, 10, -190]} renderOrder={-9}>
-        <sphereGeometry args={[230, 32, 20]} />
+        <sphereGeometry args={[230, 20, 14]} />
         <shaderMaterial
           ref={skyMat}
           side={THREE.BackSide}
@@ -1567,7 +1581,7 @@ function Clouds({ mobile }: { mobile: boolean }) {
       {/* pink sunset skybox (radius 250, lifted so beach sits below horizon) */}
       {sunsetScene && <primitive object={sunsetScene} position={[0, 55, -190]} scale={0.92} />}
       {/* single glowing fireball sun + halo */}
-      <group position={[-5, 23, -238]}>
+      <group position={[16, 31, -242]}>
         <sprite scale={[50, 50, 1]}>
           <spriteMaterial map={glowTex} transparent depthWrite={false} fog={false} />
         </sprite>
@@ -1707,7 +1721,7 @@ function Birds() {
 /* ------------------------------------------------------------------ */
 /* Camera rig + atmosphere                                             */
 /* ------------------------------------------------------------------ */
-function Rig() {
+function Rig({ mobile }: { mobile: boolean }) {
   const { camera, scene } = useThree();
   const smooth = useRef(0);
   const pos = useMemo(() => new THREE.Vector3(), []);
@@ -1742,8 +1756,8 @@ function Rig() {
     if (scene.fog) {
       (scene.fog as THREE.Fog).color.copy(sky);
       const fog = scene.fog as THREE.Fog;
-      fog.near = THREE.MathUtils.lerp(46, 90, THREE.MathUtils.clamp((p - 0.7) / 0.2, 0, 1));
-      fog.far = THREE.MathUtils.lerp(150, 260, THREE.MathUtils.clamp((p - 0.7) / 0.2, 0, 1));
+      fog.near = THREE.MathUtils.lerp(78, 110, THREE.MathUtils.clamp((p - 0.7) / 0.2, 0, 1));
+      fog.far = THREE.MathUtils.lerp(200, 300, THREE.MathUtils.clamp((p - 0.7) / 0.2, 0, 1));
     }
     scene.environmentIntensity = env;
 
@@ -1752,7 +1766,7 @@ function Rig() {
     const sunset = THREE.MathUtils.clamp((p - 0.78) / 0.12, 0, 1);
     const night =
       THREE.MathUtils.clamp((p - 0.6) / 0.07, 0, 1) *
-      THREE.MathUtils.clamp((0.87 - p) / 0.05, 0, 1);
+      THREE.MathUtils.clamp((0.8 - p) / 0.04, 0, 1);
     sun.current.intensity = (0.25 + day * 2.45 + sunset * 1.9) * (1 - night * 0.85);
     sun.current.color.set(sunset > 0.4 ? "#ffb37c" : "#fff2dd");
     hemi.current.intensity = (0.32 + day * 0.5 + sunset * 0.3) * (1 - night * 0.8);
@@ -1767,7 +1781,7 @@ function Rig() {
         intensity={2.3}
         color="#fff2dd"
         castShadow
-        shadow-mapSize={[1024, 1024]}
+        shadow-mapSize={mobile ? [512, 512] : [1024, 1024]}
         shadow-camera-left={-42}
         shadow-camera-right={42}
         shadow-camera-top={42}
@@ -1793,13 +1807,15 @@ export default function Scene({ mobile }: { mobile: boolean }) {
   return (
     <>
       <fog attach="fog" args={["#c8d6da", 52, 165]} />
-      <Rig />
+      <Rig mobile={mobile} />
       <Group label="day-sky"><DaySky /></Group>
-      <Group label="landscape"><Landscape /></Group>
-      <Group label="petals"><Petals mobile={mobile} /></Group>
-      <Group label="church"><Chapel /></Group>
-      <Group label="billboard"><Billboard /></Group>
-      <Group label="floating-note"><FloatingNote /></Group>
+      <StageGate max={0.66}>
+        <Group label="landscape"><Landscape /></Group>
+        <Group label="church"><Chapel /></Group>
+        <Group label="billboard"><Billboard /></Group>
+        <Group label="floating-note"><FloatingNote /></Group>
+      </StageGate>
+      <StageGate max={0.28}><Group label="petals"><Petals mobile={mobile} /></Group></StageGate>
       {stage >= 1 && (
         <>
           <Group label="meadow-ground"><MeadowGround mobile={mobile} /></Group>
@@ -1808,8 +1824,8 @@ export default function Scene({ mobile }: { mobile: boolean }) {
           <Group label="benches"><Benches /></Group>
         </>
       )}
-      {stage >= 2 && <Group label="hall"><Hall /></Group>}
-      {stage >= 3 && <Group label="night-sky"><NightSky mobile={mobile} /></Group>}
+      {stage >= 2 && <Group label="hall"><Hall mobile={mobile} /></Group>}
+      {stage >= 3 && <StageGate max={0.82}><Group label="night-sky"><NightSky mobile={mobile} /></Group></StageGate>}
       {stage >= 4 && (
         <>
           <Group label="clouds"><Clouds mobile={mobile} /></Group>

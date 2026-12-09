@@ -30,7 +30,7 @@ function Loader() {
     const target = active ? Math.min(progress, 96) : 100;
     const id = setInterval(() => {
       setShown((s) => {
-        const next = s + Math.max(1, (target - s) * 0.14);
+        const next = s + Math.max(2.5, (target - s) * 0.22);
         return next >= target ? target : next;
       });
     }, 60);
@@ -52,7 +52,7 @@ function Loader() {
     const id = setTimeout(() => {
       setDone(true);
       scrollStore.ready = true;
-    }, 9000);
+    }, 6500);
     return () => clearTimeout(id);
   }, []);
 
@@ -224,12 +224,14 @@ function Guestbook({ interactive }: { interactive: boolean }) {
           value={name}
           onChange={(e) => setName(e.target.value)}
           placeholder="Your name"
+          aria-label="Your name"
           maxLength={24}
         />
         <input
           value={title}
           onChange={(e) => setTitle(e.target.value)}
-          placeholder="Favourite film or series"
+          placeholder="Favourite film / series"
+          aria-label="Favourite film or series"
           maxLength={40}
         />
         <button type="submit" className="pill">
@@ -351,8 +353,8 @@ export default function Experience() {
         <div className="canvas-wrap">
           <Canvas
             shadows
-            dpr={mobile ? [1, 1] : [1, 1.5]}
-            gl={{ antialias: true, powerPreference: "high-performance" }}
+            dpr={[1, 1.5]}
+            gl={{ antialias: true, powerPreference: mobile ? "default" : "high-performance" }}
             onCreated={({ gl }) => { gl.toneMappingExposure = 1.12; }}
             camera={{ fov: mobile ? 64 : 46, near: 0.1, far: 420, position: [0, 5.6, 27] }}
           >
@@ -469,7 +471,7 @@ export default function Experience() {
             Hire me on Fiverr
           </a>
         </div>
-        <p style={{ marginTop: 44, fontSize: 12, color: "var(--ink-dim)", letterSpacing: "0.06em" }}>
+        <p className="credits">
           © 2026 Aiman Uddin Siam. Built in Bangladesh. · “Small church” by
           mthirshath, “Low Poly Black Castle” by Bl4ckGh0st, “Starry night
           sky” by Aliaksandr.melas — CC Attribution · “Simple grass chunks” by 3dhdscan, “Tileable
