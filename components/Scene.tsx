@@ -66,15 +66,15 @@ function Group({ label, children }: { label: string; children: ReactNode }) {
 /* ------------------------------------------------------------------ */
 const KEYS: [number, [number, number, number], [number, number, number]][] = [
   [0.0, [0, 5.6, 27], [0, 4.4, -26]], // hero hillside
-  [0.13, [0, 4.6, 0], [0, 5.2, -36]], // approaching the chapel
+  [0.13, [0, 5.6, 2], [0, 4.2, -36]], // approaching the chapel
   [0.25, [0, 4.4, -38], [0, 4.2, -80]], // through the ruin, toward the hall
   [0.37, [0, 4.2, -64], [0, 4.4, -102]], // inside the hall — selected work
   [0.5, [-8, 4.4, -84], [3, 4.6, -104]], // poster wall pan →
   [0.61, [8, 4.4, -84], [-3, 4.6, -104]], // ← poster wall pan
   [0.72, [0, 12.5, -90], [4, 34, -160]], // rising to the night sky
   [0.84, [0, 14, -138], [0, 11, -196]], // sunset clouds
-  [0.93, [7, 13, -166], [0, 11, -198]], // plane approach
-  [1.0, [11.5, 12, -180], [-3, 11, -199]], // finale
+  [0.93, [5, 12.8, -164], [0, 11.5, -198]], // plane approach
+  [1.0, [7.5, 12.4, -170], [-1, 11.5, -198]], // finale
 ];
 
 const SKY: [number, string, number][] = [
@@ -83,7 +83,8 @@ const SKY: [number, string, number][] = [
   [0.2, "#c3cfd2", 0.5],
   [0.37, "#4a3a2c", 0.22],
   [0.61, "#3a2f26", 0.18],
-  [0.72, "#0d1526", 0.07],
+  [0.64, "#101a30", 0.1],
+  [0.72, "#070d1a", 0.05],
   [0.84, "#e8a37c", 0.32],
   [1.0, "#f2b183", 0.38],
 ];
@@ -343,7 +344,7 @@ function Landscape() {
             const src = (o as THREE.Mesh).material as THREE.MeshStandardMaterial;
             if (src && src.name === "Sakura_Mat") {
               const mat = src.clone();
-              mat.alphaTest = 0.35; // opacity-mask petals
+              mat.alphaTest = 0.48; // opacity-mask petals
               mat.transparent = false;
               mat.side = THREE.DoubleSide;
               // gentle per-tree pink variation
@@ -434,7 +435,7 @@ function MeadowGround({ mobile }: { mobile: boolean }) {
           o.castShadow = true;
           o.receiveShadow = true;
           const mat = (o as THREE.Mesh).material as THREE.MeshStandardMaterial;
-          if (mat) { mat.alphaTest = 0.4; mat.transparent = false; mat.side = THREE.DoubleSide; }
+          if (mat) { mat.alphaTest = 0.55; mat.transparent = false; mat.side = THREE.DoubleSide; }
         }
       });
       return {
@@ -469,11 +470,11 @@ function MeadowGround({ mobile }: { mobile: boolean }) {
         mat.roughness = 1;
         if (/ground/i.test(o.name)) {
           // the pack's own grass-ground texture, tinted to blend with terrain
-          mat.alphaTest = 0.05;
+          mat.alphaTest = 0.38;
           mat.transparent = false;
           mat.color.set("#8fbf6d");
         } else {
-          mat.alphaTest = 0.32;
+          mat.alphaTest = 0.48;
           mat.transparent = false;
           mat.side = THREE.DoubleSide;
           mat.color.set("#a8c686");
@@ -517,7 +518,7 @@ function MeadowGround({ mobile }: { mobile: boolean }) {
         geo.translate(-0.48, 0, -0.16);
         const src = (o as THREE.Mesh).material as THREE.MeshStandardMaterial;
         const mat = src.clone();
-        mat.alphaTest = 0.3;
+        mat.alphaTest = 0.45;
         mat.transparent = false;
         mat.side = THREE.DoubleSide;
         mat.roughness = 1;
@@ -824,7 +825,7 @@ function Castle() {
   }, [castle]);
   // model bbox 5 x 2 x 5 m centred at origin
   return (
-    <group position={[26, 3.2, -108]} rotation={[0, -0.35, 0]}>
+    <group position={[31, 3.2, -120]} rotation={[0, -0.35, 0]}>
       {/* hill mound under the castle */}
       <mesh position={[0, -6.5, 0]} scale={[1, 0.32, 1]} receiveShadow>
         <sphereGeometry args={[24, 32, 24]} />
@@ -838,7 +839,7 @@ function Castle() {
 function Billboard() {
   const tex = useMemo(makeBillboardTexture, []);
   return (
-    <group position={[11.5, 0, -12]} rotation={[0, -0.48, 0]}>
+    <group position={[7.2, 0, -9]} rotation={[0, -0.46, 0]}>
       {[-2.2, 2.2].map((x) => (
         <mesh key={x} position={[x, 1.7, 0]} castShadow>
           <cylinderGeometry args={[0.11, 0.13, 3.4, 8]} />
@@ -902,7 +903,7 @@ function FloatingNote() {
   }, [photo]);
   useFrame((state) => {
     const t = state.clock.elapsedTime;
-    ref.current.position.y = 1.9 + Math.sin(t * 0.8) * 0.28;
+    ref.current.position.y = 2.3 + Math.sin(t * 0.8) * 0.28;
     ref.current.rotation.set(
       Math.sin(t * 0.5) * 0.16,
       0.5 + Math.sin(t * 0.34) * 0.4,
@@ -910,7 +911,7 @@ function FloatingNote() {
     );
   });
   return (
-    <group ref={ref} position={[-5.2, 1.9, 7]}>
+    <group ref={ref} position={[-3.5, 2.3, 9]} scale={1.3}>
       <mesh castShadow>
         <planeGeometry args={[1.15, 1.44]} />
         <meshStandardMaterial map={tex} side={THREE.DoubleSide} roughness={0.9} />
@@ -1222,13 +1223,10 @@ function Hall() {
             </mesh>
             <mesh position={[0, 0.18, 0.12]}>
               <planeGeometry args={[2.7, 3.72]} />
-              <meshStandardMaterial
+              <meshBasicMaterial
                 map={posterTextures?.[i] ?? undefined}
                 color={posterTextures?.[i] ? "#ffffff" : "#3a2c1e"}
-                emissive="#ffffff"
-                emissiveMap={posterTextures?.[i] ?? undefined}
-                emissiveIntensity={posterTextures?.[i] ? 0.55 : 0}
-                roughness={0.6}
+                toneMapped={false}
               />
             </mesh>
             {/* title label under the poster */}
@@ -1264,7 +1262,7 @@ function NightSky({ mobile }: { mobile: boolean }) {
         const src = (o as THREE.Mesh).material as THREE.MeshStandardMaterial;
         const mat = src.clone();
         mat.emissive = new THREE.Color("#f4ecd4");
-        mat.emissiveIntensity = 0.85;
+        mat.emissiveIntensity = 1.5;
         if (src.map) mat.emissiveMap = src.map;
         mat.transparent = true;
         mat.opacity = 0;
@@ -1327,7 +1325,7 @@ function NightSky({ mobile }: { mobile: boolean }) {
       {/* starry photosphere backdrop (model radius ~177) */}
       {skyScene && <primitive object={skyScene} position={[0, 6, -150]} scale={0.82} />}
       {moonScene && (
-        <group position={[38, 52, -215]} scale={1.7}>
+        <group position={[13, 37, -195]} scale={2.3}>
           <primitive object={moonScene} position={[-0.1, -4.24, 2.92]} />
         </group>
       )}
@@ -1337,7 +1335,7 @@ function NightSky({ mobile }: { mobile: boolean }) {
         </bufferGeometry>
         <pointsMaterial
           color="#e8ecff"
-          size={0.85}
+          size={1.15}
           transparent
           opacity={0}
           depthWrite={false}
@@ -1422,8 +1420,8 @@ function Clouds({ mobile }: { mobile: boolean }) {
     const rand = seeded(555);
     const n = mobile ? 7 : 11;
     const sunset = Array.from({ length: n }, (_, i) => ({
-      x: (rand() - 0.5) * 190,
-      y: -4 + rand() * 9,
+      x: (rand() - 0.5) * 125,
+      y: -2 + rand() * 8,
       z: -165 - rand() * 70,
       scale: 1.5 + rand() * 1.9,
       rot: rand() * Math.PI * 2,
@@ -1504,12 +1502,12 @@ function Clouds({ mobile }: { mobile: boolean }) {
       {/* pink sunset skybox (radius 250, lifted so beach sits below horizon) */}
       {sunsetScene && <primitive object={sunsetScene} position={[0, 55, -190]} scale={0.92} />}
       {/* single glowing fireball sun + halo */}
-      <group position={[-26, 19, -238]}>
-        <sprite scale={[86, 86, 1]}>
+      <group position={[-12, 20, -230]}>
+        <sprite scale={[62, 62, 1]}>
           <spriteMaterial map={glowTex} transparent depthWrite={false} fog={false} />
         </sprite>
         <group ref={sunRef}>
-          {sunScene && <primitive object={sunScene} scale={1.15} />}
+          {sunScene && <primitive object={sunScene} scale={1.5} />}
         </group>
       </group>
       {/* cloud-sea plane covering the green ground strip at finale */}
@@ -1552,15 +1550,15 @@ function Airplane() {
   useFrame((state) => {
     const t = state.clock.elapsedTime;
     group.current.position.y = 13 + Math.sin(t * 0.55) * 0.5;
-    group.current.position.x = Math.sin(t * 0.2) * 2.0;
+    group.current.position.x = -1 + Math.sin(t * 0.2) * 1.2;
     group.current.rotation.z = 0.13 + Math.sin(t * 0.45) * 0.035; // gentle bank
     group.current.rotation.y = -0.85 + Math.sin(t * 0.16) * 0.06;
   });
 
   return (
-    <group ref={group} position={[2, 13, -190]}>
+    <group ref={group} position={[-1, 13, -192]}>
       {/* model bounds centred via offset (span 19.8, length 20.8, scaled 0.55) */}
-      {plane && <primitive object={plane} position={[0, -3.4, 5.25]} scale={1.0} />}
+      {plane && <primitive object={plane} position={[0, -2.7, 4.2]} scale={0.8} />}
       {/* soft contrails trailing the wings */}
       {[-4.7, 4.7].map((x) => (
         <mesh key={x} position={[x, -1.0, 13]} rotation={[Math.PI / 2, 0, 0]}>
@@ -1727,13 +1725,13 @@ export default function Scene({ mobile }: { mobile: boolean }) {
       <Group label="landscape"><Landscape /></Group>
       <Group label="petals"><Petals mobile={mobile} /></Group>
       <Group label="church"><Chapel /></Group>
+      <Group label="billboard"><Billboard /></Group>
       <Group label="floating-note"><FloatingNote /></Group>
       {stage >= 1 && (
         <>
           <Group label="meadow-ground"><MeadowGround mobile={mobile} /></Group>
           <Group label="meadow"><MeadowExtras mobile={mobile} /></Group>
           <Group label="castle"><Castle /></Group>
-          <Group label="billboard"><Billboard /></Group>
           <Group label="benches"><Benches /></Group>
         </>
       )}

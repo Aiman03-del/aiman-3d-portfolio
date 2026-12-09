@@ -90,6 +90,12 @@ button { font-family: inherit; cursor: pointer; }
   pointer-events: none; opacity: 0; visibility: hidden;
 }
 .overlay .label { margin-bottom: 22px; }
+.overlay > * { position: relative; z-index: 1; }
+.ov-what::before, .ov-hall::before, .ov-favourites::before,
+.ov-stars::before, .ov-next::before, .ov-finale::before {
+  content: ""; position: absolute; inset: 0;
+  background: radial-gradient(ellipse 72% 52% at 50% 50%, rgba(12,9,5,0.42), rgba(12,9,5,0) 72%);
+}
 .overlay h1, .overlay h2 {
   font-family: var(--font-serif), Georgia, serif; font-weight: 300;
   font-size: clamp(36px, 6.4vw, 76px); line-height: 1.08; max-width: 15ch;
