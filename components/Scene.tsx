@@ -920,6 +920,17 @@ function Hall() {
     clone.traverse((o) => { if ((o as THREE.Mesh).isMesh) { o.castShadow = true; o.receiveShadow = true; } });
     return clone;
   }, [deskModel]);
+  /* Victorian Bookshelf by Jonnie (CC Attribution), 6.4 MB -> 197 KB */
+  const shelfModel = useGLTF("/models/victorian-bookshelf.glb");
+  const shelfScenes = useMemo(
+    () =>
+      [0, 1].map(() => {
+        const clone = shelfModel.scene.clone(true);
+        clone.traverse((o) => { if ((o as THREE.Mesh).isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+        return clone;
+      }),
+    [shelfModel]
+  );
   const chairScenes = useMemo(
     () =>
       [0, 1].map(() => {
@@ -1104,6 +1115,13 @@ function Hall() {
       <group position={[8.8, 0, -88]} rotation={[0, 2.6, 0]} scale={2.1}>
         <primitive object={chairScenes[1]} position={[0, 0.476, 0]} />
       </group>
+      {/* victorian bookshelves against hall side walls */}
+      <group position={[14.6, 0, -70]} rotation={[0, -Math.PI / 2, 0]} scale={3.2}>
+        <primitive object={shelfScenes[0]} />
+      </group>
+      <group position={[-14.6, 0, -94]} rotation={[0, Math.PI / 2, 0]} scale={3.2}>
+        <primitive object={shelfScenes[1]} />
+      </group>
       {/* poster lightboxes on the back wall */}
       {favourites.map((f, i) => {
         const col = i % 5;
@@ -1147,6 +1165,28 @@ function NightSky({ mobile }: { mobile: boolean }) {
   /* User's starry-night photosphere (CC Attribution by Aliaksandr.melas),
      optimised 706 KB -> 43 KB, as the guestbook backdrop. */
   const sky = useGLTF("/models/starry-sky.glb");
+  /* User's glowing moon (CC Attribution by Waiz), 551 KB -> 56 KB */
+  const moonModel = useGLTF("/models/moon.glb");
+  const moonMats = useRef<THREE.MeshStandardMaterial[]>([]);
+  const moonScene = useMemo(() => {
+    const clone = moonModel.scene.clone(true);
+    moonMats.current = [];
+    clone.traverse((o) => {
+      if ((o as THREE.Mesh).isMesh) {
+        const src = (o as THREE.Mesh).material as THREE.MeshStandardMaterial;
+        const mat = src.clone();
+        mat.emissive = new THREE.Color("#f4ecd4");
+        mat.emissiveIntensity = 0.85;
+        if (src.map) mat.emissiveMap = src.map;
+        mat.transparent = true;
+        mat.opacity = 0;
+        mat.fog = false;
+        (o as THREE.Mesh).material = mat;
+        moonMats.current.push(mat);
+      }
+    });
+    return clone;
+  }, [moonModel]);
   const skyScene = useMemo(() => {
     const clone = sky.scene.clone(true);
     skyMats.current = [];
@@ -1190,12 +1230,16 @@ function NightSky({ mobile }: { mobile: boolean }) {
       THREE.MathUtils.clamp((0.86 - p) / 0.06, 0, 1);
     (stars.current.material as THREE.PointsMaterial).opacity = fade * 0.95;
     for (const m of skyMats.current) m.opacity = fade;
+    for (const m of moonMats.current) m.opacity = fade;
   });
 
   return (
     <group>
       {/* starry photosphere backdrop (model radius ~177) */}
       <primitive object={skyScene} position={[0, 6, -150]} scale={0.82} />
+      <group position={[38, 52, -215]} scale={1.7}>
+        <primitive object={moonScene} position={[-0.1, -4.24, 2.92]} />
+      </group>
       <points ref={stars}>
         <bufferGeometry>
           <bufferAttribute attach="attributes-position" args={[positions, 3]} />
@@ -1612,6 +1656,8 @@ useGLTF.preload("/models/street-lamp.glb");
 useGLTF.preload("/models/snow-mountain.glb");
 useGLTF.preload("/models/old-table.glb");
 useGLTF.preload("/models/mosswood-chair.glb");
+useGLTF.preload("/models/victorian-bookshelf.glb");
+useGLTF.preload("/models/moon.glb");
 useGLTF.preload("/models/rocks.glb");
 useGLTF.preload("/models/sakura-tree.glb");
 useGLTF.preload("/models/birds.glb");

@@ -72,6 +72,7 @@ export function SiteFooter() {
         <span>“Low poly street lamp” by kotelev, CC Attribution</span>
         <span>“Snow Mountain” by hkp941111, CC BY 4.0</span>
         <span>“Old table” by EricKos, “Mosswood chair” by iGauravRajput, CC BY 4.0</span>
+        <span>“Victorian Bookshelf” by Jonnie, “moon” by Waiz, CC Attribution</span>
         <span>
           “Simple grass chunks” by{" "}
           <a

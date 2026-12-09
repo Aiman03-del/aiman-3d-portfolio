@@ -464,7 +464,7 @@ export default function Experience() {
           sky” by Aliaksandr.melas — CC Attribution · “Simple grass chunks” by 3dhdscan, “Tileable
           Stylized Wooden Floor Texture” by JennyB, “Historic Pillar” by
           PionX, “Metal hanging lantern” by Qwert Models, “Stylized clouds” by lavakongen, “Fireball” by DaBoRi, “Forest Clearing Skybox” by Luis Vidal, “Pink Beach Skybox” by skybox3dArchitect, “Free Rock Assets Pack” by JonhGillessen, “Low
-          Poly Airliner” by Mauro3D, “Sakura Tree 01” by Jogoss, “Pine Tree” by Wersaus33, “Generic grass” by Aartee, “Grass” by Cosmic_dust, “Flower” by alexerhart, “Flowering Plant” by yanix, “Coconut Palm” by iGauravRajput, “Street Lamp” by kotelev, “Snow Mountain” by hkp941111, “Old table” by EricKos, “Mosswood chair” by iGauravRajput — CC
+          Poly Airliner” by Mauro3D, “Sakura Tree 01” by Jogoss, “Pine Tree” by Wersaus33, “Generic grass” by Aartee, “Grass” by Cosmic_dust, “Flower” by alexerhart, “Flowering Plant” by yanix, “Coconut Palm” by iGauravRajput, “Street Lamp” by kotelev, “Snow Mountain” by hkp941111, “Old table” by EricKos, “Mosswood chair” by iGauravRajput, “Victorian Bookshelf” by Jonnie, “moon” by Waiz — CC
           Attribution · “Birds” by Zacxophone, Sketchfab Standard · “Wooden Park Bench” by TheMadraver, CC Attribution · “Slate Stepping Stones” by Oyugi Mark, CC BY 4.0 · Poster images via TMDB, © respective owners; not endorsed or certified by TMDB
         </p>
       </section>
