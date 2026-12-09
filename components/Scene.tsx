@@ -510,7 +510,7 @@ function MeadowGround({ mobile }: { mobile: boolean }) {
      the grass texture + tufts + flowers only. Model no longer loads. */
   /* User's standing grass tufts (CC Attribution by Cosmic_dust),
      optimised 8 MB -> 154 KB, instanced densely over the ground. */
-  const tuftModel = useSafeGLTF("/models/grass-tufts.glb");
+  const tuftModel = null as ReturnType<typeof useSafeGLTF>; // tufts removed: read as small black debris on the grass (desktop audit)
   const tufts = useMemo(() => {
     if (!tuftModel)
       return {
@@ -1047,7 +1047,7 @@ function Hall({ mobile }: { mobile: boolean }) {
     // hide the hall (brown exterior block) from hero/outside views;
     // reveal as the camera flies through the church toward it
     if (hallGroup.current)
-      hallGroup.current.visible = scrollStore.progress > 0.17 && scrollStore.progress < 0.64;
+      hallGroup.current.visible = scrollStore.progress > 0.29 && scrollStore.progress < 0.64;
     const t = state.clock.elapsedTime;
     lanternRefs.current.forEach((g, i) => {
       if (!g) return;
@@ -1057,6 +1057,10 @@ function Hall({ mobile }: { mobile: boolean }) {
   });
   return (
     <group ref={hallGroup}>
+      {/* warm interior fill so the hall never reads near-black */}
+      <pointLight position={[0, 8.5, -68]} intensity={150} distance={55} decay={1.8} color="#ffd2a0" />
+      <pointLight position={[0, 8.5, -94]} intensity={150} distance={55} decay={1.8} color="#ffd2a0" />
+      <ambientLight intensity={0.32} color="#ffe3c2" />
       {/* wooden floor — real plank texture */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.03, -80]} receiveShadow>
         <planeGeometry args={[34, 50]} />
@@ -1072,50 +1076,27 @@ function Hall({ mobile }: { mobile: boolean }) {
       {[-16, 16].map((x) => (
         <mesh key={x} position={[x, 6, -80]} receiveShadow>
           <boxGeometry args={[0.6, 12, 50]} />
-          <meshStandardMaterial color="#6e5840" roughness={1} />
+          <meshStandardMaterial color="#8a6f4e" roughness={1} />
         </mesh>
       ))}
       {/* back wall (poster wall) */}
       <mesh position={[0, 6, -105]} receiveShadow>
         <boxGeometry args={[34, 12, 0.6]} />
-        <meshStandardMaterial color="#5d4932" roughness={1} />
+        <meshStandardMaterial color="#7a5f40" roughness={1} />
       </mesh>
       {/* entrance wall with arch opening faked by two segments + lintel */}
       <mesh position={[-10.5, 6, -55]}>
         <boxGeometry args={[13, 12, 0.6]} />
-        <meshStandardMaterial color="#6e5840" roughness={1} />
+        <meshStandardMaterial color="#8a6f4e" roughness={1} />
       </mesh>
       <mesh position={[10.5, 6, -55]}>
         <boxGeometry args={[13, 12, 0.6]} />
-        <meshStandardMaterial color="#6e5840" roughness={1} />
+        <meshStandardMaterial color="#8a6f4e" roughness={1} />
       </mesh>
       <mesh position={[0, 10.4, -55]}>
         <boxGeometry args={[8, 3.2, 0.6]} />
-        <meshStandardMaterial color="#6e5840" roughness={1} />
+        <meshStandardMaterial color="#8a6f4e" roughness={1} />
       </mesh>
-      {/* gable facade facing the hillside (front-side only, invisible inside) */}
-      <mesh position={[0, 0, -54.6]}>
-        <shapeGeometry
-          args={[
-            new THREE.Shape([
-              new THREE.Vector2(-12.5, 11.9),
-              new THREE.Vector2(12.5, 11.9),
-              new THREE.Vector2(0, 14.4),
-            ]),
-          ]}
-        />
-        {/* green-grey so it reads as a distant hill from the hero, not a brown pyramid */}
-        <meshStandardMaterial color="#66785a" roughness={1} side={THREE.FrontSide} />
-      </mesh>
-      {/* pitched roof — single-sided planes, visible from outside only */}
-      {[-1, 1].map((side) => (
-        <group key={side} position={[0, 16.6, -67]} rotation={[0, 0, side * 0.27]}>
-          <mesh position={[side * 8.4, 0, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-            <planeGeometry args={[17.5, 24]} />
-            <meshStandardMaterial color="#7a4a34" roughness={1} side={THREE.FrontSide} />
-          </mesh>
-        </group>
-      ))}
       {/* historic stone pillars (real model, 5.86 m tall → scaled to hall) */}
       {pillarClones.map((p, i) => (
         <group key={i} position={[p.x, 0, p.z]}>
@@ -1157,14 +1138,14 @@ function Hall({ mobile }: { mobile: boolean }) {
             <meshStandardMaterial
               color="#ffd9a0"
               emissive="#ffb45e"
-              emissiveIntensity={2.6}
+              emissiveIntensity={3.6}
             />
           </mesh>
           {(i === 1 || i === 3) && (
             <pointLight
               position={[0, -2.6, 0]}
-              intensity={55}
-              distance={34}
+              intensity={115}
+              distance={42}
               decay={1.9}
               color="#ffc27d"
             />
@@ -1747,19 +1728,19 @@ export default function Scene({ mobile }: { mobile: boolean }) {
       <fog attach="fog" args={["#c8d6da", 52, 165]} />
       <Rig mobile={mobile} />
       <Group label="day-sky"><DaySky /></Group>
-      <StageGate max={0.72}>
+      <StageGate max={0.3}>
         <Group label="landscape"><Landscape /></Group>
         <Group label="church"><Chapel /></Group>
         <Group label="billboard"><Billboard /></Group>
         <Group label="floating-note"><FloatingNote /></Group>
       </StageGate>
-      <StageGate max={0.72}><DelayedCastle /></StageGate>
+      <StageGate max={0.3}><DelayedCastle /></StageGate>
       <StageGate max={0.28}><Group label="petals"><Petals mobile={mobile} /></Group></StageGate>
       {stage >= 1 && (
         <>
           <Group label="meadow-ground"><MeadowGround mobile={mobile} /></Group>
           <Group label="meadow"><MeadowExtras mobile={mobile} /></Group>
-          <Group label="benches"><Benches /></Group>
+          <StageGate max={0.19}><Group label="benches"><Benches /></Group></StageGate>
         </>
       )}
       {stage >= 2 && <Group label="hall"><Hall mobile={mobile} /></Group>}
