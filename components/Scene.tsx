@@ -313,10 +313,11 @@ function Landscape() {
   const trees = useMemo(() => {
     const rand = seeded(42);
     const list: { pos: [number, number, number]; scale: number; rot: number }[] = [];
+    // side/front framing only — owner asked for no trees behind the house,
+    // so nothing at or beyond the church line (z=-36), clean sky/castle backdrop
     const spots: [number, number][] = [
-      [-8.5, -2], [9, -6], [-10.5, -14], [11, -19], [-9, -24], [9.5, -29],
-      [-13, -32], [14, -37], [-11, -42], [12, -45],
-      [-16, -48], [17, -50], [-19, -20], [20, -32],
+      [-8.5, -2], [9, -6], [-11, -11], [12, -15],
+      [-13.5, -19], [14.5, -22], [-16, -26], [17, -28],
     ];
     for (const [x, z] of spots) {
       list.push({
@@ -471,9 +472,8 @@ function MeadowGround({ mobile }: { mobile: boolean }) {
     if (!pine) return [];
     const rand = seeded(31337);
     const spots: [number, number][] = [
-      [-24, 8], [26, 4], [-27, -14], [28, -24], [-23, -32], [24, -40],
-      [-30, -46], [32, -52], [-19, -52], [18, -58],
-    ];
+      [-24, 8], [26, 4], [-27, -12], [28, -18],
+    ]; // nothing behind the house (owner request)
     return spots.map(([x, z]) => {
       const clone = pine.scene.clone(true);
       clone.traverse((o) => {
@@ -741,7 +741,7 @@ function MeadowExtras({ mobile }: { mobile: boolean }) {
     }).filter((f) => f !== null);
     const palms = !palm
       ? []
-      : ([[-25, -4], [26, -12], [-29, -36], [30, -46]] as [number, number][])
+      : ([[-25, -4], [26, -12]] as [number, number][]) // side only, none behind house
       .map(([x, z]) => ({
         clone: prep(palm.scene),
         pos: [x, -0.1, z] as [number, number, number],
