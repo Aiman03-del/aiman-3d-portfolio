@@ -1,0 +1,5 @@
+node_modules/
+.next/
+screenshots/
+*.muse-github-snapshot-sync.json
+*.muse-github-snapshot-sync.json.tmp-*
