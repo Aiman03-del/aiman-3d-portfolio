@@ -535,14 +535,14 @@ function MeadowGround({ mobile }: { mobile: boolean }) {
     });
     const rand = seeded(777);
     const spots: { pos: [number, number, number]; scale: number; rot: number }[] = [];
-    const n = mobile ? 12 : 40;
+    const n = mobile ? 8 : 24;
     for (let i = 0; i < n; i++) {
       const side = rand() > 0.5 ? 1 : -1;
       // denser near path edges, sparser far out
       const x = side * (7.5 + Math.pow(rand(), 1.6) * 18);
       spots.push({
         pos: [x, -0.03, -2 - rand() * 44],
-        scale: 0.5 + rand() * 0.5,
+        scale: 0.32 + rand() * 0.3,
         rot: rand() * Math.PI * 2,
       });
     }
@@ -564,7 +564,7 @@ function MeadowGround({ mobile }: { mobile: boolean }) {
 
   /* Real rocks (CC Attribution by JonhGillessen): each rock in the pack
      becomes a reusable, recentred geometry with the pack's PBR material. */
-  const rockPack = useSafeGLTF("/models/rocks.glb");
+  const rockPack = null as ReturnType<typeof useSafeGLTF>; // rocks removed: read as black/white debris piles on grass
   const rocks = useMemo(() => {
     if (!rockPack) return [];
     const parts: { geo: THREE.BufferGeometry; w: number; mat: THREE.Material }[] = [];
@@ -814,13 +814,13 @@ function Castle() {
   }, [castle]);
   // model bbox 5 x 2 x 5 m centred at origin
   return (
-    <group position={[11, 4, -72]} rotation={[0, -0.35, 0]}>
+    <group position={[0, 7, -68]} rotation={[0, -0.12, 0]}>
       {/* hill mound under the castle */}
-      <mesh position={[0, -6.5, 0]} scale={[1, 0.32, 1]} receiveShadow>
-        <sphereGeometry args={[24, 20, 14]} />
+      <mesh position={[0, -9.5, 0]} scale={[1, 0.32, 1]} receiveShadow>
+        <sphereGeometry args={[20, 20, 14]} />
         <meshStandardMaterial color="#5d8448" roughness={1} />
       </mesh>
-      {scene && <primitive object={scene} scale={5.5} />}
+      {scene && <primitive object={scene} scale={8} />}
     </group>
   );
 }

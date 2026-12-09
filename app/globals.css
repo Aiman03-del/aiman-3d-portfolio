@@ -392,3 +392,10 @@ button { font-family: inherit; cursor: pointer; }
   .mock-site{padding:20px}
   .mock-site .mock-name{font-size:42px}
 }
+
+/* --- what-I-do: no hard backdrop rectangle, heading clear of church/castle --- */
+.ov-what::before{background:radial-gradient(ellipse 72% 40% at 50% 30%,rgba(8,6,3,.40),rgba(8,6,3,.16) 55%,rgba(8,6,3,0) 78%)}
+.ov-what{justify-content:flex-start;padding-top:12vh}
+.ov-what h2{font-size:clamp(28px,4.4vw,46px);max-width:19ch;text-shadow:0 2px 14px rgba(8,6,3,.85),0 1px 3px rgba(8,6,3,.9)}
+.ov-what .lede{margin-top:16px;text-shadow:0 1px 10px rgba(8,6,3,.9)}
+@media (max-width:820px){.ov-what{padding-top:11vh}.ov-what h2{font-size:30px}}
