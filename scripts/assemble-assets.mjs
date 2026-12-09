@@ -32,6 +32,7 @@ const REMOVED = new Set([
   "public/models/clouds.glb",
   "public/hdri/golden_gate_hills_1k.hdr",
   "public/freshhire.png",
+  "public/models/grass-chunks.glb", // debris piles on phone (owner screenshot)
 ]);
 for (const p of REMOVED) if (existsSync(p)) unlinkSync(p);
 

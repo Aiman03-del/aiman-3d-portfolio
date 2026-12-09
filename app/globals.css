@@ -346,3 +346,24 @@ button { font-family: inherit; cursor: pointer; }
   .credits { font-size: 12px; max-height: 18vh; }
   .ov-finale { padding-bottom: 5vh !important; }
 }
+
+/* --- hero fix (owner screenshot): solid name over busy scene --- */
+.hero-overlay::before {
+  content: ""; position: absolute; inset: 0; z-index: 0;
+  background: linear-gradient(180deg, rgba(10,14,8,0) 42%, rgba(10,14,8,0.34) 68%, rgba(8,12,6,0.72) 100%);
+}
+.hero-overlay .hero-name {
+  color: #ffffff; font-weight: 400; opacity: 1;
+  text-shadow: 0 2px 6px rgba(6,10,4,0.85), 0 6px 34px rgba(6,10,4,0.75);
+}
+.hero-overlay .hero-tag {
+  color: #ffffff; font-weight: 500; max-width: 92vw;
+  background: rgba(10,14,8,0.55); border-radius: 999px; padding: 8px 18px;
+  text-shadow: 0 1px 4px rgba(0,0,0,0.6);
+}
+.hero-overlay .scroll-cue { color: #ffffff; text-shadow: 0 1px 6px rgba(0,0,0,0.8); }
+@media (max-width: 820px) {
+  .hero-overlay { padding-bottom: 9vh; }
+  .hero-overlay .hero-name { font-size: clamp(44px, 13.5vw, 64px); line-height: 1.02; }
+  .hero-overlay .hero-tag { font-size: 13.5px; line-height: 1.55; }
+}

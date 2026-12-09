@@ -76,7 +76,7 @@ function StageGate({ min = 0, max = 1, children }: { min?: number; max?: number;
 /* Camera journey keyframes: [progress, position, lookAt]              */
 /* ------------------------------------------------------------------ */
 const KEYS: [number, [number, number, number], [number, number, number]][] = [
-  [0.0, [0, 5.6, 27], [0, 4.4, -26]], // hero hillside
+  [0.0, [0, 4.7, 20], [0, 3.9, -30]], // hero hillside — tight mobile framing, less empty sky
   [0.13, [0, 5.6, 2], [0, 4.2, -36]], // approaching the chapel
   [0.25, [0, 4.4, -38], [0, 4.2, -80]], // through the ruin, toward the hall
   [0.37, [0, 5.6, -64], [0, 5.4, -102]], // inside the hall — selected work
@@ -327,13 +327,13 @@ function Landscape() {
     // side/front framing only — owner asked for no trees behind the house,
     // so nothing at or beyond the church line (z=-36), clean sky/castle backdrop
     const spots: [number, number][] = [
-      [-8.5, -2], [9, -6], [-11, -11], [12, -15],
-      [-13.5, -19], [14.5, -22], [-16, -26], [17, -28],
+      [-11, -8], [11.5, -10], [-13, -16], [14, -19],
+      [-15, -23], [16, -26], [-17, -29], [18, -31],
     ];
     for (const [x, z] of spots) {
       list.push({
         pos: [x + (rand() - 0.5) * 3, -0.35, z + (rand() - 0.5) * 3],
-        scale: 1.5 + rand() * 1.1,
+        scale: 1.25 + rand() * 0.8,
         rot: rand() * Math.PI * 2,
       });
     }
@@ -442,8 +442,8 @@ function Landscape() {
           treeClones.forEach((t, ti) => {
             const rand = seeded(5000 + ti);
             const h = 0.42 * t.scale; // model height in world units
-            for (let k = 0; k < 6; k++) {
-              const r = 0.9 + rand() * 1.15;
+            for (let k = 0; k < 9; k++) {
+              const r = 1.05 + rand() * 1.25;
               const a = rand() * Math.PI * 2;
               const spread = (k === 0 ? 0 : 0.55 + rand() * 1.15) * (t.scale / 16);
               m.compose(
@@ -464,7 +464,7 @@ function Landscape() {
           mesh.instanceMatrix.needsUpdate = true;
           if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
         }}
-        args={[undefined, undefined, Math.max(treeClones.length * 6, 1)]}
+        args={[undefined, undefined, Math.max(treeClones.length * 9, 1)]}
         castShadow
       >
         <icosahedronGeometry args={[1, 1]} />
@@ -503,55 +503,9 @@ function MeadowGround({ mobile }: { mobile: boolean }) {
       };
     });
   }, [pine]);
-  /* User's grass chunks (CC Attribution by 3dhdscan) AS the ground cover:
-     every sub-mesh of the pack — including its textured ground meshes —
-     is instanced in a dense jittered grid from the foreground to the
-     chapel, so the grass itself reads as the floor. One InstancedMesh
-     per sub-mesh = 6 draw calls total. */
-  const grassModel = useSafeGLTF("/models/grass-chunks.glb");
-  const grassGround = useMemo(() => {
-    if (!grassModel)
-      return {
-        parts: [] as { geo: THREE.BufferGeometry; mat: THREE.Material }[],
-        spots: [] as { pos: [number, number, number]; scale: number; rot: number }[],
-      };
-    const parts: { geo: THREE.BufferGeometry; mat: THREE.Material }[] = [];
-    grassModel.scene.updateWorldMatrix(true, true);
-    grassModel.scene.traverse((o) => {
-      // skip the pack's ground planes — instanced, they became floating
-      // shards across the camera path; the grass texture is the floor
-      if ((o as THREE.Mesh).isMesh && !/ground/i.test(o.name)) {
-        const geo = (o as THREE.Mesh).geometry.clone();
-        geo.applyMatrix4(o.matrixWorld);
-        geo.translate(-1.58, 0.1, -0.72); // centre the two-cluster pack
-        const src = (o as THREE.Mesh).material as THREE.MeshStandardMaterial;
-        const mat = src.clone();
-        mat.roughness = 1;
-        mat.alphaTest = 0.14; // sparse blade texture: high cut = shards
-        mat.transparent = false;
-        mat.side = THREE.DoubleSide;
-        mat.color.set("#a8d47e");
-        parts.push({ geo, mat });
-      }
-    });
-    const rand = seeded(123);
-    const spots: { pos: [number, number, number]; scale: number; rot: number }[] = [];
-    const stepX = mobile ? 13 : 8.6;
-    const stepZ = mobile ? 10 : 6.6;
-    for (let x = -27; x <= 27; x += stepX) {
-      for (let z = 13; z >= -46; z -= stepZ) {
-        const jx = x + (rand() - 0.5) * 2.2;
-        if (Math.abs(jx) < 6.2) continue; // wide clear lane: no foreground shards in What-I-do
-        spots.push({
-          pos: [jx, -0.06, z + (rand() - 0.5) * 1.8],
-          scale: (mobile ? 2.1 : 2.5) + rand() * 0.5,
-          rot: rand() * Math.PI * 2,
-        });
-      }
-    }
-    return { parts, spots };
-  }, [grassModel, mobile]);
-
+  /* Grass-chunk pack REMOVED from the scene: on the owner's phone it
+     read as white/black debris piles across the foreground. Ground is
+     the grass texture + tufts + flowers only. Model no longer loads. */
   /* User's standing grass tufts (CC Attribution by Cosmic_dust),
      optimised 8 MB -> 154 KB, instanced densely over the ground. */
   const tuftModel = useSafeGLTF("/models/grass-tufts.glb");
@@ -579,14 +533,14 @@ function MeadowGround({ mobile }: { mobile: boolean }) {
     });
     const rand = seeded(777);
     const spots: { pos: [number, number, number]; scale: number; rot: number }[] = [];
-    const n = mobile ? 18 : 52;
+    const n = mobile ? 12 : 40;
     for (let i = 0; i < n; i++) {
       const side = rand() > 0.5 ? 1 : -1;
       // denser near path edges, sparser far out
-      const x = side * (4.6 + Math.pow(rand(), 1.6) * 21);
+      const x = side * (7.5 + Math.pow(rand(), 1.6) * 18);
       spots.push({
-        pos: [x, -0.03, 13 - rand() * 58],
-        scale: 0.75 + rand() * 0.85,
+        pos: [x, -0.03, -2 - rand() * 44],
+        scale: 0.5 + rand() * 0.5,
         rot: rand() * Math.PI * 2,
       });
     }
@@ -601,24 +555,6 @@ function MeadowGround({ mobile }: { mobile: boolean }) {
       e.set(0, g.rot, 0);
       q.setFromEuler(e);
       m.compose(new THREE.Vector3(...g.pos), q, new THREE.Vector3(g.scale, g.scale, g.scale));
-      mesh.setMatrixAt(i, m);
-    });
-    mesh.instanceMatrix.needsUpdate = true;
-  };
-
-  const setGrassGround = (mesh: THREE.InstancedMesh | null) => {
-    if (!mesh) return;
-    const m = new THREE.Matrix4();
-    const q = new THREE.Quaternion();
-    const e = new THREE.Euler();
-    grassGround.spots.forEach((g, i) => {
-      e.set(0, g.rot, 0);
-      q.setFromEuler(e);
-      m.compose(
-        new THREE.Vector3(...g.pos),
-        q,
-        new THREE.Vector3(g.scale, g.scale * 0.8, g.scale)
-      );
       mesh.setMatrixAt(i, m);
     });
     mesh.instanceMatrix.needsUpdate = true;
@@ -650,13 +586,11 @@ function MeadowGround({ mobile }: { mobile: boolean }) {
     const rand = seeded(2024);
     const spots: { x: number; z: number; width: number }[] = [];
     for (let i = 0; i < 6; i++)
-      spots.push({ x: (i % 2 ? 1 : -1) * (5.2 + rand() * 2.2), z: 8 - rand() * 40, width: 0.4 + rand() * 0.55 });
+      spots.push({ x: (i % 2 ? 1 : -1) * (8.5 + rand() * 3), z: -8 - rand() * 34, width: 0.35 + rand() * 0.45 });
     for (let i = 0; i < 4; i++)
       spots.push({ x: (i % 2 ? 1 : -1) * (4.5 + rand() * 5), z: -30 - rand() * 11, width: 0.6 + rand() * 0.8 });
-    for (const [x, z] of [[-9, 10], [10, 6], [-14, -2], [15, -8], [-8, -14], [9, -18]])
+    for (const [x, z] of [[-14, -6], [15, -10], [-11, -18], [12, -22]])
       spots.push({ x: x + (rand() - 0.5) * 3, z: z + (rand() - 0.5) * 3, width: 0.5 + rand() * 0.6 });
-    for (let i = 0; i < 4; i++)
-      spots.push({ x: (i % 2 ? 1 : -1) * (4 + rand() * 6), z: 12 + rand() * 6, width: 0.6 + rand() * 0.7 });
     if (!parts.length) return [];
     const list = mobile ? spots.slice(0, 6) : spots.slice(0, 16);
     return list.map((s, i) => ({
@@ -675,15 +609,6 @@ function MeadowGround({ mobile }: { mobile: boolean }) {
       {/* pines scattered individually at sides/back, sakura stays main */}
       {pineClones.map((t, i) => (
         <primitive key={i} object={t.clone} position={t.pos} scale={t.scale} rotation={[0, t.rot, 0]} />
-      ))}
-      {/* user's grass chunks tiled as the ground cover (instanced) */}
-      {grassGround.parts.map((part, i) => (
-        <instancedMesh
-          key={i}
-          ref={setGrassGround}
-          args={[part.geo, part.mat, grassGround.spots.length]}
-          receiveShadow
-        />
       ))}
       {/* standing grass tufts, instanced */}
       {tufts.parts.map((part, i) => (
@@ -744,7 +669,7 @@ function MeadowExtras({ mobile }: { mobile: boolean }) {
       if (!model) return null;
       return {
         clone: prep(model.scene),
-        pos: [side * (4.8 + Math.pow(rand(), 1.5) * 17), 0, 10 - rand() * 52] as [number, number, number],
+        pos: [side * (7.5 + Math.pow(rand(), 1.5) * 15), 0, -4 - rand() * 42] as [number, number, number],
         scale: useFlower ? 0.005 + rand() * 0.003 : 0.9 + rand() * 0.8,
         offset: useFlower ? [-11.81, 3.6, -21.57] : [-0.116, 0, -0.077],
         rot: rand() * Math.PI * 2,
@@ -759,10 +684,12 @@ function MeadowExtras({ mobile }: { mobile: boolean }) {
         scale: 9.5 + rand() * 3,
         rot: rand() * Math.PI * 2,
       }));
-    const lamps = !lamp ? [] : Array.from({ length: 6 }, (_, i) => ({
+    const lamps = !lamp ? [] : Array.from({ length: 4 }, (_, i) => ({
       clone: prep(lamp.scene),
-      pos: [(i % 2 ? 1 : -1) * 5.4, 0, 6 - i * 7.5] as [number, number, number],
-      light: i === 2 || i === 4,
+      // far from path + camera: in the owner's screenshot scale-55 lamps
+      // at x=+-5.4 were giant grey lanterns filling the foreground
+      pos: [(i % 2 ? 1 : -1) * 8.6, 0, -10 - i * 9] as [number, number, number],
+      light: i === 1 || i === 3,
     }));
     return { flowers, palms, lamps };
   }, [flower, plant, palm, lamp, mobile]);
@@ -782,13 +709,13 @@ function MeadowExtras({ mobile }: { mobile: boolean }) {
       ))}
       {items.lamps.map((l, i) => (
         <group key={`l${i}`} position={l.pos}>
-          <primitive object={l.clone} position={[1.1, 1.05, -0.77]} scale={55} />
-          <mesh position={[0, 3.55, 0]}>
-            <sphereGeometry args={[0.17, 14, 12]} />
+          <primitive object={l.clone} position={[0.52, 0.5, -0.36]} scale={26} />
+          <mesh position={[0, 1.72, 0]}>
+            <sphereGeometry args={[0.1, 14, 12]} />
             <meshStandardMaterial color="#ffe3b0" emissive="#ffb45e" emissiveIntensity={3.2} />
           </mesh>
           {l.light && (
-            <pointLight position={[0, 3.55, 0]} intensity={26} distance={17} decay={1.9} color="#ffc27d" />
+            <pointLight position={[0, 1.72, 0]} intensity={14} distance={13} decay={1.9} color="#ffc27d" />
           )}
         </group>
       ))}
@@ -865,7 +792,7 @@ function Chapel() {
   }, [chapel]);
   // model bbox ~2.0 x 3.2 x 1.8 m, centred x=-0.06; scale to ~11 m tall
   if (!scene) return null;
-  return <primitive object={scene} position={[0.2, 0, -36]} scale={3.4} />;
+  return <primitive object={scene} position={[0.2, 0, -33]} scale={4.1} />;
 }
 
 function Castle() {
@@ -899,7 +826,7 @@ function Castle() {
 function Billboard() {
   const tex = useMemo(makeBillboardTexture, []);
   return (
-    <group position={[5.1, 0, -14]} rotation={[0, -0.4, 0]} scale={0.82}>
+    <group position={[4.4, 0, -20]} rotation={[0, -0.28, 0]} scale={0.6}>
       {[-2.2, 2.2].map((x) => (
         <mesh key={x} position={[x, 1.7, 0]} castShadow>
           <cylinderGeometry args={[0.11, 0.13, 3.4, 8]} />
@@ -927,8 +854,8 @@ function Benches() {
       !bench
         ? []
         : [
-        { pos: [-4.8, 0, 3], rot: 0.55 },
-        { pos: [5.4, 0, -17], rot: -0.45 },
+        { pos: [-8.2, 0, -14], rot: 0.55 },
+        { pos: [8.6, 0, -26], rot: -0.45 },
       ].map((b) => {
         const clone = bench.scene.clone(true);
         clone.traverse((o) => {
@@ -945,7 +872,7 @@ function Benches() {
     <>
       {clones.map((b, i) => (
         <group key={i} position={b.pos as [number, number, number]} rotation={[0, b.rot, 0]}>
-          <primitive object={b.clone} position={[-3.71, 0.03, 0.11]} scale={1.15} />
+          <primitive object={b.clone} position={[-3.71, 0.03, 0.11]} scale={0.85} />
         </group>
       ))}
     </>
@@ -963,7 +890,7 @@ function FloatingNote() {
   }, [photo]);
   useFrame((state) => {
     const t = state.clock.elapsedTime;
-    ref.current.position.y = 3.5 + Math.sin(t * 0.8) * 0.26;
+    ref.current.position.y = 4.9 + Math.sin(t * 0.8) * 0.22;
     ref.current.rotation.set(
       Math.sin(t * 0.5) * 0.16,
       0.5 + Math.sin(t * 0.34) * 0.4,
@@ -971,7 +898,7 @@ function FloatingNote() {
     );
   });
   return (
-    <group ref={ref} position={[-2.7, 3.5, 8]} scale={1.18}>
+    <group ref={ref} position={[-3.4, 4.9, 1]} scale={1.35}>
       <mesh castShadow>
         <planeGeometry args={[1.15, 1.44]} />
         <meshStandardMaterial map={tex} side={THREE.DoubleSide} roughness={0.9} />
