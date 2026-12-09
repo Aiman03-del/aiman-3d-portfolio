@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useMemo, useRef, useState, type ReactNode } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import * as THREE from "three";
 import { useFrame, useThree } from "@react-three/fiber";
 import { useGLTF, useTexture } from "@react-three/drei";
@@ -76,12 +76,12 @@ function StageGate({ min = 0, max = 1, children }: { min?: number; max?: number;
 /* Camera journey keyframes: [progress, position, lookAt]              */
 /* ------------------------------------------------------------------ */
 const KEYS: [number, [number, number, number], [number, number, number]][] = [
-  [0.0, [0, 4.7, 20], [0, 3.9, -30]], // hero hillside — tight mobile framing, less empty sky
+  [0.0, [0, 5.0, 17], [0, 3.1, -30]], // hero hillside — tight mobile framing, less empty sky
   [0.13, [0, 5.6, 2], [0, 4.2, -36]], // approaching the chapel
   [0.25, [0, 4.4, -38], [0, 4.2, -80]], // through the ruin, toward the hall
   [0.37, [0, 5.6, -64], [0, 5.4, -102]], // inside the hall — selected work
-  [0.5, [-2.6, 5.4, -80], [0.6, 5.6, -104]], // poster wall pan →
-  [0.61, [2.6, 5.4, -80], [-0.6, 5.6, -104]], // ← poster wall pan
+  [0.5, [-1.0, 5.4, -76], [0.3, 5.6, -104]], // poster wall pan →
+  [0.61, [1.0, 5.4, -76], [-0.3, 5.6, -104]], // ← poster wall pan
   [0.72, [0, 12.5, -90], [4, 34, -160]], // rising to the night sky
   [0.84, [0, 14, -138], [0, 11, -196]], // sunset clouds
   [0.93, [3, 12.8, -162], [0, 12, -200]], // plane approach
@@ -93,8 +93,8 @@ const SKY: [number, string, number][] = [
   [0.0, "#b9cdd8", 0.55],
   [0.2, "#c3cfd2", 0.5],
   [0.37, "#4a3a2c", 0.22],
-  [0.61, "#3a2f26", 0.18],
-  [0.63, "#050a18", 0.06],
+  [0.58, "#33291f", 0.18],
+  [0.66, "#10182e", 0.09],
   [0.72, "#070d1a", 0.05],
   [0.84, "#e8a37c", 0.32],
   [1.0, "#f2b183", 0.38],
@@ -180,9 +180,10 @@ function makePosterTexture(title: string, hue: string) {
 
 function makeBillboardTexture() {
   const c = document.createElement("canvas");
-  c.width = 512;
-  c.height = 320;
+  c.width = 1024;
+  c.height = 640;
   const ctx = c.getContext("2d")!;
+  ctx.scale(2, 2);
   ctx.fillStyle = "#f6efdd";
   ctx.fillRect(0, 0, 512, 320);
   ctx.strokeStyle = "#8a6a45";
@@ -201,15 +202,16 @@ function makeBillboardTexture() {
   ctx.fillText("React · Next.js · Chattogram", 256, 272);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
+  tex.anisotropy = 8;
   return tex;
 }
 
 function makeNoteTexture() {
   const c = document.createElement("canvas");
-  c.width = 256;
-  c.height = 320;
+  c.width = 512;
+  c.height = 640;
   const ctx = c.getContext("2d")!;
+  ctx.scale(2, 2);
   ctx.fillStyle = "#fdfaf2";
   ctx.fillRect(0, 0, 256, 320);
   ctx.fillStyle = "#d8cfba";
@@ -327,13 +329,13 @@ function Landscape() {
     // side/front framing only — owner asked for no trees behind the house,
     // so nothing at or beyond the church line (z=-36), clean sky/castle backdrop
     const spots: [number, number][] = [
-      [-11, -8], [11.5, -10], [-13, -16], [14, -19],
-      [-15, -23], [16, -26], [-17, -29], [18, -31],
+      [-6.8, -5], [7.2, -7], [-8.2, -12], [8.8, -15],
+      [-9.6, -19], [10.2, -22], [-11, -26], [11.5, -28],
     ];
     for (const [x, z] of spots) {
       list.push({
         pos: [x + (rand() - 0.5) * 3, -0.35, z + (rand() - 0.5) * 3],
-        scale: 1.25 + rand() * 0.8,
+        scale: 1.55 + rand() * 0.75,
         rot: rand() * Math.PI * 2,
       });
     }
@@ -812,13 +814,13 @@ function Castle() {
   }, [castle]);
   // model bbox 5 x 2 x 5 m centred at origin
   return (
-    <group position={[31, 3.2, -120]} rotation={[0, -0.35, 0]}>
+    <group position={[11, 4, -72]} rotation={[0, -0.35, 0]}>
       {/* hill mound under the castle */}
       <mesh position={[0, -6.5, 0]} scale={[1, 0.32, 1]} receiveShadow>
         <sphereGeometry args={[24, 20, 14]} />
         <meshStandardMaterial color="#5d8448" roughness={1} />
       </mesh>
-      {scene && <primitive object={scene} scale={4.0} />}
+      {scene && <primitive object={scene} scale={5.5} />}
     </group>
   );
 }
@@ -826,7 +828,7 @@ function Castle() {
 function Billboard() {
   const tex = useMemo(makeBillboardTexture, []);
   return (
-    <group position={[4.4, 0, -20]} rotation={[0, -0.28, 0]} scale={0.6}>
+    <group position={[3.9, 0, -18]} rotation={[0, -0.24, 0]} scale={0.78}>
       {[-2.2, 2.2].map((x) => (
         <mesh key={x} position={[x, 1.7, 0]} castShadow>
           <cylinderGeometry args={[0.11, 0.13, 3.4, 8]} />
@@ -886,11 +888,11 @@ function FloatingNote() {
   useMemo(() => {
     if (!photo) return;
     photo.colorSpace = THREE.SRGBColorSpace;
-    photo.anisotropy = 4;
+    photo.anisotropy = 8;
   }, [photo]);
   useFrame((state) => {
     const t = state.clock.elapsedTime;
-    ref.current.position.y = 4.9 + Math.sin(t * 0.8) * 0.22;
+    ref.current.position.y = 4.6 + Math.sin(t * 0.8) * 0.22;
     ref.current.rotation.set(
       Math.sin(t * 0.5) * 0.16,
       0.5 + Math.sin(t * 0.34) * 0.4,
@@ -898,7 +900,7 @@ function FloatingNote() {
     );
   });
   return (
-    <group ref={ref} position={[-3.4, 4.9, 1]} scale={1.35}>
+    <group ref={ref} position={[-3.1, 4.6, 2]} scale={1.55}>
       <mesh castShadow>
         <planeGeometry args={[1.15, 1.44]} />
         <meshStandardMaterial map={tex} side={THREE.DoubleSide} roughness={0.9} />
@@ -1025,8 +1027,8 @@ function Hall({ mobile }: { mobile: boolean }) {
   const lanternRefs = useRef<(THREE.Group | null)[]>([]);
   const lanternClones = useMemo(
     () =>
-      [-62, -72, -82, -92].map((z) => {
-        if (!lantern) return { z, clone: null };
+      [-62, -72, -82, -92].map((z, i) => {
+        if (!lantern) return { z, x: 0, clone: null };
         const clone = lantern.scene.clone(true);
         clone.traverse((o) => {
           if ((o as THREE.Mesh).isMesh) {
@@ -1037,7 +1039,7 @@ function Hall({ mobile }: { mobile: boolean }) {
             }
           }
         });
-        return { z, clone };
+        return { z, x: i % 2 ? 5.6 : -5.6, clone };
       }),
     [lantern]
   );
@@ -1140,18 +1142,18 @@ function Hall({ mobile }: { mobile: boolean }) {
       {lanternClones.map((l, i) => (
         <group
           key={l.z}
-          position={[0, 11.6, l.z]}
+          position={[l.x, 11.6, l.z]}
           ref={(el) => {
             lanternRefs.current[i] = el;
           }}
         >
-          <mesh position={[0, -1.3, 0]}>
-            <cylinderGeometry args={[0.035, 0.035, 2.6, 6]} />
+          <mesh position={[0, -0.85, 0]}>
+            <cylinderGeometry args={[0.035, 0.035, 1.7, 6]} />
             <meshStandardMaterial color="#2c2118" roughness={0.8} metalness={0.4} />
           </mesh>
-          {l.clone && <primitive object={l.clone} position={[0, -3.85, 0]} scale={1.15} />}
-          <mesh position={[0, -3.85, 0]}>
-            <sphereGeometry args={[0.3, 18, 14]} />
+          {l.clone && <primitive object={l.clone} position={[0, -2.55, 0]} scale={0.72} />}
+          <mesh position={[0, -2.55, 0]}>
+            <sphereGeometry args={[0.22, 18, 14]} />
             <meshStandardMaterial
               color="#ffd9a0"
               emissive="#ffb45e"
@@ -1160,7 +1162,7 @@ function Hall({ mobile }: { mobile: boolean }) {
           </mesh>
           {(i === 1 || i === 3) && (
             <pointLight
-              position={[0, -3.9, 0]}
+              position={[0, -2.6, 0]}
               intensity={55}
               distance={34}
               decay={1.9}
@@ -1201,10 +1203,10 @@ function Hall({ mobile }: { mobile: boolean }) {
         const cols = mobile ? 3 : 5;
         const col = i % cols;
         const row = Math.floor(i / cols);
-        const x = mobile ? -4.6 + col * 4.6 : -11.6 + col * 5.8;
-        const y = mobile ? 9.4 - row * 4.35 : row === 0 ? 7.6 : 3.6;
-        const pw = mobile ? 3.5 : 3.1;
-        const ph = mobile ? 4.9 : 4.35;
+        const x = mobile ? -2.35 + col * 2.35 : -11.6 + col * 5.8;
+        const y = mobile ? 9.85 - row * 2.82 : row === 0 ? 7.6 : 3.6;
+        const pw = mobile ? 1.95 : 3.1;
+        const ph = mobile ? 2.6 : 4.35;
         return (
           <group key={f.title} position={[x, y, -104.55]}>
             <mesh>
@@ -1466,10 +1468,10 @@ function Clouds({ mobile }: { mobile: boolean }) {
   const rootRef = useRef<THREE.Group>(null!);
   useFrame((state) => {
     if (rootRef.current)
-      rootRef.current.visible = scrollStore.progress > 0.79;
+      rootRef.current.visible = scrollStore.progress > 0.74;
     group.current.position.x = Math.sin(state.clock.elapsedTime * 0.03) * 2.4;
     const p = scrollStore.progress;
-    const sunset = THREE.MathUtils.clamp((p - 0.8) / 0.12, 0, 1);
+    const sunset = THREE.MathUtils.clamp((p - 0.76) / 0.14, 0, 1);
     if (seaMat.current) seaMat.current.opacity = sunset * 0.92;
     if (skyMat.current) skyMat.current.uniforms.uOpacity.value = sunset * 0.35;
     for (const m of sunsetMats.current) m.opacity = sunset;
@@ -1555,15 +1557,15 @@ function Airplane() {
 
   useFrame((state) => {
     const t = state.clock.elapsedTime;
-    group.current.position.y = 14.5 + Math.sin(t * 0.55) * 0.5;
+    group.current.position.y = 18.2 + Math.sin(t * 0.55) * 0.5;
     group.current.visible = scrollStore.progress > 0.79;
-    group.current.position.x = 0.4 + Math.sin(t * 0.2) * 0.9;
+    group.current.position.x = -1.6 + Math.sin(t * 0.2) * 0.9;
     group.current.rotation.z = 0.13 + Math.sin(t * 0.45) * 0.035; // gentle bank
     group.current.rotation.y = -0.85 + Math.sin(t * 0.16) * 0.06;
   });
 
   return (
-    <group ref={group} position={[0.4, 14.5, -206]}>
+    <group ref={group} position={[-1.6, 18.2, -206]}>
       {/* model bounds centred via offset (span 19.8, length 20.8, scaled 0.55) */}
       {plane && <primitive object={plane} position={[0, -1.5, 2.4]} scale={0.45} />}
       {/* soft contrails trailing the wings */}
@@ -1720,6 +1722,15 @@ function Rig({ mobile }: { mobile: boolean }) {
   );
 }
 
+function DelayedCastle() {
+  const [show, setShow] = useState(false);
+  useEffect(() => {
+    const id = setTimeout(() => setShow(true), 900);
+    return () => clearTimeout(id);
+  }, []);
+  return show ? <Group label="castle"><Castle /></Group> : null;
+}
+
 export default function Scene({ mobile }: { mobile: boolean }) {
   /* Every group sits behind its own error + suspense boundary, so one
      missing model skips just that piece. Later scenes (hall, night,
@@ -1736,18 +1747,18 @@ export default function Scene({ mobile }: { mobile: boolean }) {
       <fog attach="fog" args={["#c8d6da", 52, 165]} />
       <Rig mobile={mobile} />
       <Group label="day-sky"><DaySky /></Group>
-      <StageGate max={0.66}>
+      <StageGate max={0.72}>
         <Group label="landscape"><Landscape /></Group>
         <Group label="church"><Chapel /></Group>
         <Group label="billboard"><Billboard /></Group>
         <Group label="floating-note"><FloatingNote /></Group>
       </StageGate>
+      <StageGate max={0.72}><DelayedCastle /></StageGate>
       <StageGate max={0.28}><Group label="petals"><Petals mobile={mobile} /></Group></StageGate>
       {stage >= 1 && (
         <>
           <Group label="meadow-ground"><MeadowGround mobile={mobile} /></Group>
           <Group label="meadow"><MeadowExtras mobile={mobile} /></Group>
-          <Group label="castle"><Castle /></Group>
           <Group label="benches"><Benches /></Group>
         </>
       )}

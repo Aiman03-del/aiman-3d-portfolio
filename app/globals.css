@@ -75,8 +75,8 @@ button { font-family: inherit; cursor: pointer; }
 .pill.ghost:hover { border-color: var(--ink); background: rgba(243,237,226,0.08); }
 
 /* ---------- Journey / overlays ---------- */
-.journey { position: relative; height: 950vh; }
-.canvas-wrap { position: fixed; inset: 0; z-index: 0; }
+.journey { position: relative; height: 1050vh; }
+.canvas-wrap { position: fixed; inset: 0; z-index: 0; background: linear-gradient(180deg,#9fc3dd,#e8c9a3); }
 /* shown only if the 3D canvas itself fails — page text stays readable */
 .canvas-fallback {
   background: linear-gradient(180deg, #b9cdd8 0%, #d9c9ae 55%, #e8a37c 100%);
@@ -366,4 +366,29 @@ button { font-family: inherit; cursor: pointer; }
   .hero-overlay { padding-bottom: 9vh; }
   .hero-overlay .hero-name { font-size: clamp(44px, 13.5vw, 64px); line-height: 1.02; }
   .hero-overlay .hero-tag { font-size: 13.5px; line-height: 1.55; }
+}
+
+/* --- mobile audit fix pass --- */
+.mock-site::after{content:"";position:absolute;right:-8%;bottom:-32%;width:58%;aspect-ratio:1;border-radius:50%;border:2px solid rgba(246,239,221,.35);box-shadow:0 0 0 26px rgba(246,239,221,.08),0 0 0 54px rgba(246,239,221,.05)}
+.mock-nav{position:absolute;top:18px;left:22px;right:22px;display:flex;align-items:center;gap:10px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.mock-nav i{width:34px;height:5px;border-radius:99px;background:rgba(246,239,221,.65);display:block}
+.mock-nav i:first-of-type{margin-left:auto}
+.mock-bars{display:flex;gap:8px;margin-top:16px}
+.mock-bars i{height:7px;border-radius:99px;background:rgba(246,239,221,.72);display:block}
+.mock-bars i:nth-child(1){width:92px}.mock-bars i:nth-child(2){width:58px;opacity:.7}.mock-bars i:nth-child(3){width:38px;opacity:.5}
+.browser-body img{object-position:center 18%}
+.ov-next::before{background:radial-gradient(ellipse 90% 52% at 50% 50%,rgba(24,8,3,.72),rgba(24,8,3,.34) 58%,rgba(24,8,3,0) 80%)}
+.ov-next h2{color:#fff;text-shadow:0 2px 18px rgba(20,6,2,.9)}
+@media (max-width:820px){
+  .hero-overlay{padding-bottom:16.5vh}
+  .scroll-cue{bottom:16px}
+  .hero-overlay .hero-tag{margin-top:14px}
+  .ov-finale{padding-bottom:4vh !important;padding-top:76px}
+  .ov-finale h2{font-size:42px}
+  .ov-finale .lede{margin-top:14px;font-size:13.5px;line-height:1.6}
+  .ov-finale .cta-row{margin-top:20px;gap:9px}
+  .ov-finale .pill{padding:8px 14px;font-size:12.5px}
+  .credits{margin-top:18px;font-size:11px;line-height:1.55;max-height:24vh;padding:10px 12px}
+  .mock-site{padding:20px}
+  .mock-site .mock-name{font-size:42px}
 }

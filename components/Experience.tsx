@@ -27,10 +27,10 @@ function Loader() {
   const [done, setDone] = useState(false);
 
   useEffect(() => {
-    const target = active ? Math.min(progress, 96) : 100;
+    const target = active ? progress : 100;
     const id = setInterval(() => {
       setShown((s) => {
-        const next = s + Math.max(2.5, (target - s) * 0.22);
+        const next = s + Math.max(0.6, (target - s) * 0.18);
         return next >= target ? target : next;
       });
     }, 60);
@@ -92,12 +92,20 @@ function WorkCarousel({ interactive }: { interactive: boolean }) {
           <div className="browser-body" style={{ background: project.surface }}>
             {project.image ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={project.image} alt={`${project.name} homepage`} loading="lazy" />
+              <img src={project.image} alt={`${project.name} homepage`} loading="eager" decoding="async" />
             ) : (
-              <div className="mock-site" style={{ color: "#f3ede2" }}>
+              <div
+                className="mock-site"
+                style={{
+                  color: "#f3ede2",
+                  background: `radial-gradient(circle at 82% 18%, ${project.accent}cc, transparent 46%), linear-gradient(145deg, ${project.accent} 0%, ${project.surface} 72%)`,
+                }}
+              >
+                <div className="mock-nav"><span>{project.name}</span><i /><i /><i /></div>
                 <div className="mock-kind">{project.kind}</div>
                 <div className="mock-name">{project.name}</div>
-                <div className="mock-line" style={{ background: project.accent }} />
+                <div className="mock-line" style={{ background: "#f6efdd" }} />
+                <div className="mock-bars"><i /><i /><i /></div>
               </div>
             )}
           </div>
@@ -209,7 +217,7 @@ function Guestbook({ interactive }: { interactive: boolean }) {
         Every golden star is someone&rsquo;s <span className="accent-it">favourite</span>
       </h2>
       <p className="lede">
-        Hover a star to see whose it is. Add yours to the sky — it stays here
+        Tap a star to see whose it is. Add yours to the sky — it stays here
         for your next visit.
       </p>
       <form
@@ -471,7 +479,7 @@ export default function Experience() {
             Hire me on Fiverr
           </a>
         </div>
-        <p className="credits">
+        <p className="credits" style={{ pointerEvents: section === "finale" ? "auto" : "none" }}>
           © 2026 Aiman Uddin Siam. Built in Bangladesh. · “Small church” by
           mthirshath, “Low Poly Black Castle” by Bl4ckGh0st, “Starry night
           sky” by Aliaksandr.melas — CC Attribution · “Simple grass chunks” by 3dhdscan, “Tileable
