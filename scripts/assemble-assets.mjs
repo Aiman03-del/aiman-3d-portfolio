@@ -33,6 +33,8 @@ const REMOVED = new Set([
   "public/hdri/golden_gate_hills_1k.hdr",
   "public/freshhire.png",
   "public/models/grass-chunks.glb", // debris piles on phone (owner screenshot)
+  "public/models/small-church.glb", // replaced by owner's Ruined Church
+  "public/models/black-castle.glb", // removed: only the Ruined Church remains
 ]);
 for (const p of REMOVED) if (existsSync(p)) unlinkSync(p);
 

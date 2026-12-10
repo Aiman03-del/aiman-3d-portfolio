@@ -478,8 +478,7 @@ export default function Experience() {
           </a>
         </div>
         <p className="credits" style={{ pointerEvents: section === "finale" ? "auto" : "none" }}>
-          © 2026 Aiman Uddin Siam. Built in Bangladesh. · “Small church” by
-          mthirshath, “Low Poly Black Castle” by Bl4ckGh0st, “Starry night
+          © 2026 Aiman Uddin Siam. Built in Bangladesh. · “Ruined Church” by drvrstudio (CC BY 4.0), “Starry night
           sky” by Aliaksandr.melas — CC Attribution · “Simple grass chunks” by 3dhdscan, “Tileable
           Stylized Wooden Floor Texture” by JennyB, “Metal hanging lantern” by Qwert Models, “Stylized clouds” by lavakongen, “Fireball” by DaBoRi, “Pink Beach Skybox” by skybox3dArchitect, “Free Rock Assets Pack” by JonhGillessen, “Low
           Poly Airliner” by Mauro3D, “Sakura Tree 01” by Jogoss, “Pine Tree” by Wersaus33, “Generic grass” by Aartee, “Grass” by Cosmic_dust, “Flower” by alexerhart, “Flowering Plant” by yanix, “Coconut Palm” by iGauravRajput, “Street Lamp” by kotelev, “Old table” by EricKos, “Mosswood chair” by iGauravRajput, “Victorian Bookshelf” by Jonnie, “moon” by Waiz — CC

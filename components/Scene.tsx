@@ -78,8 +78,8 @@ function StageGate({ min = 0, max = 1, children }: { min?: number; max?: number;
 const KEYS: [number, [number, number, number], [number, number, number]][] = [
   [0.0, [0, 5.0, 17], [0, 3.1, -30]], // hero hillside — tight mobile framing, less empty sky
   [0.13, [0, 5.2, -4], [0, 4.2, -40]], // down the lamp-lit road to the church
-  [0.185, [0, 4.0, -24], [0, 3.8, -58]], // at the front door, centred on it
-  [0.25, [0, 5.2, -42], [0, 4.8, -84]], // through the door, road on to the castle/hall
+  [0.185, [0, 4.35, -25], [0, 4.25, -58]], // centred on the ruined church arch
+  [0.25, [0, 4.6, -43], [0, 5.0, -84]], // through the arch into the church interior
   [0.31, [0, 5.9, -53], [0, 5.5, -100]], // gliding through the hall entrance arch
   [0.37, [0, 5.6, -64], [0, 5.4, -102]], // inside the hall — selected work
   // 0.37-0.47 the project-wall override (Rig) walks the left wall by
@@ -335,7 +335,7 @@ function Landscape({ mobile }: { mobile: boolean }) {
   const roadLamps = useMemo(() => {
     if (!roadLamp) return [];
     const out: { clone: THREE.Object3D; pos: [number, number, number]; light: boolean }[] = [];
-    for (let i = 0; i < 8; i++) {
+    for (let i = 0; i < 6; i++) {
       for (const side of [-1, 1]) {
         const clone = roadLamp.scene.clone(true);
         clone.traverse((o) => {
@@ -343,7 +343,7 @@ function Landscape({ mobile }: { mobile: boolean }) {
         });
         out.push({
           clone,
-          pos: [side * 2.7, 0, 12 - i * 8],
+          pos: [side * 2.7, 0, 10 - i * 7],
           light: i % 3 === 1 && side === 1,
         });
       }
@@ -354,7 +354,7 @@ function Landscape({ mobile }: { mobile: boolean }) {
   const stonePath = useMemo(() => {
     if (!stones) return [];
     const rand = seeded(77);
-    return Array.from({ length: 27 }, (_, i) => {
+    return Array.from({ length: 20 }, (_, i) => {
       const clone = stones.scene.clone(true);
       clone.traverse((o) => {
         if ((o as THREE.Mesh).isMesh) o.receiveShadow = true;
@@ -370,13 +370,12 @@ function Landscape({ mobile }: { mobile: boolean }) {
     const rand = seeded(42);
     const list: { pos: [number, number, number]; scale: number; rot: number }[] = [];
     // side/front framing only — owner asked for no trees behind the house,
-    // so nothing at or beyond the church line (z=-36), clean sky/castle backdrop
+    // so nothing blocks the ruined church facade (z=-36)
     const spots: [number, number][] = [
       [-6.8, -5], [7.2, -7], [-8.2, -12], [8.8, -15],
       [-9.6, -19], [10.2, -22], [-11, -26], [11.5, -28],
-      // road rows: pairs flanking the road, church door -> castle
-      [-5.4, 6], [5.6, 3], [-5.6, -38], [5.6, -40],
-      [-6.2, -46], [6.2, -48],
+      // road rows flanking the approach to the church arch
+      [-5.4, 6], [5.6, 3], [-11.2, -23], [11.4, -25],
     ];
     for (const [x, z] of spots) {
       list.push({
@@ -464,16 +463,16 @@ function Landscape({ mobile }: { mobile: boolean }) {
           />
         </mesh>
       ))}
-      {/* the road: foreground -> church front door -> on behind the
-          church to the castle. Warm stone strip, pale kerbs, slate
+      {/* the road: foreground -> ruined church arch. Warm stone
+          strip, pale kerbs, slate
           stepping stones (CC BY by Oyugi Mark) down the middle. */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.015, -16]} receiveShadow>
-        <planeGeometry args={[3.4, 76]} />
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.015, -6]} receiveShadow>
+        <planeGeometry args={[3.4, 52]} />
         <meshStandardMaterial color="#a58d68" roughness={1} />
       </mesh>
       {[-1.82, 1.82].map((x) => (
-        <mesh key={x} position={[x, 0.05, -16]} receiveShadow>
-          <boxGeometry args={[0.28, 0.1, 76]} />
+        <mesh key={x} position={[x, 0.05, -6]} receiveShadow>
+          <boxGeometry args={[0.28, 0.1, 52]} />
           <meshStandardMaterial color="#d8c9a8" roughness={0.9} />
         </mesh>
       ))}
@@ -500,7 +499,7 @@ function Landscape({ mobile }: { mobile: boolean }) {
           const palette = ["#f28bb4", "#ffd166", "#ffffff", "#b388eb", "#ff8a75"];
           const rand = seeded(31337);
           let idx = 0;
-          for (let z = 16; z >= -50; z -= 1.65) {
+          for (let z = 16; z >= -30; z -= 1.65) {
             for (const side of [-1, 1]) {
               const r = 0.13 + rand() * 0.1;
               m.compose(
@@ -521,7 +520,7 @@ function Landscape({ mobile }: { mobile: boolean }) {
           mesh.instanceMatrix.needsUpdate = true;
           if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
         }}
-        args={[undefined, undefined, 84]}
+        args={[undefined, undefined, 56]}
       >
         <icosahedronGeometry args={[1, 1]} />
         <meshStandardMaterial flatShading roughness={0.85} emissive="#ffffff" emissiveIntensity={0.06} />
@@ -533,7 +532,7 @@ function Landscape({ mobile }: { mobile: boolean }) {
           const q = new THREE.Quaternion();
           const rand = seeded(777);
           let idx = 0;
-          for (let z = 16; z >= -50; z -= 1.65) {
+          for (let z = 16; z >= -30; z -= 1.65) {
             for (const side of [-1, 1]) {
               m.compose(
                 new THREE.Vector3(side * (2.25 + rand() * 0.35), 0.12, z),
@@ -546,7 +545,7 @@ function Landscape({ mobile }: { mobile: boolean }) {
           }
           mesh.instanceMatrix.needsUpdate = true;
         }}
-        args={[undefined, undefined, 84]}
+        args={[undefined, undefined, 56]}
       >
         <coneGeometry args={[1, 1, 6]} />
         <meshStandardMaterial flatShading roughness={1} color="#4e7d3a" />
@@ -566,46 +565,6 @@ function Landscape({ mobile }: { mobile: boolean }) {
           rotation={[0, t.rot, 0]}
         />
       ))}
-      {/* soft low-poly blossom clusters over each canopy — the model's own
-          foliage texture is very sparse, these make the pink read clearly */}
-      <instancedMesh
-        ref={(mesh) => {
-          if (!mesh) return;
-          const m = new THREE.Matrix4();
-          const q = new THREE.Quaternion();
-          const col = new THREE.Color();
-          let idx = 0;
-          treeClones.forEach((t, ti) => {
-            const rand = seeded(5000 + ti);
-            const h = 0.42 * t.scale; // model height in world units
-            for (let k = 0; k < 9; k++) {
-              const r = 1.05 + rand() * 1.25;
-              const a = rand() * Math.PI * 2;
-              const spread = (k === 0 ? 0 : 0.55 + rand() * 1.15) * (t.scale / 16);
-              m.compose(
-                new THREE.Vector3(
-                  t.pos[0] + Math.cos(a) * spread,
-                  h * (0.66 + rand() * 0.3),
-                  t.pos[2] + Math.sin(a) * spread
-                ),
-                q.setFromEuler(new THREE.Euler(rand() * 3, rand() * 3, rand() * 3)),
-                new THREE.Vector3(r, r * 0.72, r)
-              );
-              mesh.setMatrixAt(idx, m);
-              col.setHSL(0.94 + rand() * 0.04, 0.55 + rand() * 0.2, 0.76 + rand() * 0.1);
-              mesh.setColorAt(idx, col);
-              idx++;
-            }
-          });
-          mesh.instanceMatrix.needsUpdate = true;
-          if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-        }}
-        args={[undefined, undefined, Math.max(treeClones.length * 9, 1)]}
-        castShadow
-      >
-        <icosahedronGeometry args={[1, 1]} />
-        <meshStandardMaterial flatShading roughness={0.95} color="#f6b8cd" emissive="#e88cae" emissiveIntensity={0.14} />
-      </instancedMesh>
     </group>
   );
 }
@@ -911,71 +870,42 @@ function Petals({ mobile }: { mobile: boolean }) {
 /* ------------------------------------------------------------------ */
 /* Chapel (real CC BY model) + billboard + floating note               */
 /* ------------------------------------------------------------------ */
-function Chapel({ mobile }: { mobile: boolean }) {
-  /* User's "Small church" (CC Attribution by mthirshath), optimised
-     10.3 MB -> 435 KB. Door faces the stepping-stone path / camera. */
-  const chapel = useSafeGLTF("/models/small-church.glb");
+function RuinedChurch({ mobile }: { mobile: boolean }) {
+  /* The owner's final and ONLY building: "Ruined Church" by
+     drvrstudio, CC BY 4.0, optimised 14.96 MB -> 1.57 MB
+     (simplified, 1024px WebP texture, meshopt). The old small
+     church and black castle are both removed. The model's long
+     axis runs local +x from its arched west front to the apse;
+     rotating +90 degrees puts that front toward the camera/road
+     and the body of the church over the interior hall, so the
+     project + cinema galleries read as inside this church.
+     Arch centre aligns to x=0 with the offset below; the model is
+     sunk so its photogrammetry terrain apron sits under the grass. */
+  const church = useSafeGLTF("/models/ruined-church.glb");
   const scene = useMemo(() => {
-    if (!chapel) return null;
-    const clone = chapel.scene.clone(true);
+    if (!church) return null;
+    const clone = church.scene.clone(true);
     clone.traverse((o) => {
       if ((o as THREE.Mesh).isMesh) {
         o.castShadow = true;
         o.receiveShadow = true;
-      }
-    });
-    return clone;
-  }, [chapel]);
-  // model bbox ~2.0 x 3.2 x 1.8 m, centred x=-0.06; scale to ~11 m tall
-  // portrait: a touch bigger/closer so the church holds the centre of
-  // the narrow frame in front of the castle
-  if (!scene) return null;
-  return (
-    <primitive
-      object={scene}
-      position={[0.2, 0, mobile ? -30 : -33]}
-      scale={mobile ? 4.7 : 4.1}
-    />
-  );
-}
-
-function Castle({ mobile }: { mobile: boolean }) {
-  /* User's "Low Poly Black Castle" (CC Attribution by Bl4ckGh0st),
-     optimised 14.3 MB -> 224 KB. Castle behind the church, kept
-     small/far so the hero stays readable. */
-  const castle = useSafeGLTF("/models/black-castle.glb");
-  const scene = useMemo(() => {
-    if (!castle) return null;
-    const clone = castle.scene.clone(true);
-    clone.traverse((o) => {
-      if ((o as THREE.Mesh).isMesh) {
-        o.castShadow = true;
-        o.receiveShadow = true;
-        // lift the near-black silhouette a little so towers/windows
-        // read as a castle, not a flat black wall (owner's phone shot)
         const src = (o as THREE.Mesh).material as THREE.MeshStandardMaterial;
         if (src && "emissive" in src) {
           const mat = src.clone();
-          mat.emissive = new THREE.Color("#232936");
-          mat.emissiveIntensity = mobile ? 0.55 : 0.35;
+          mat.emissive = new THREE.Color("#8a6a4d");
+          mat.emissiveIntensity = 0.16;
+          if (src.map) mat.emissiveMap = src.map;
           (o as THREE.Mesh).material = mat;
         }
       }
     });
     return clone;
-  }, [castle, mobile]);
-  // model bbox 5 x 2 x 5 m centred at origin.
-  // Portrait: smaller and much farther back — at desktop scale/z the
-  // narrow horizontal FOV made it fill the whole phone frame as a
-  // black wall during the approach, hiding church/sakura/name.
+  }, [church]);
+  if (!scene) return null;
+  const scale = mobile ? 1.45 : 1.65;
   return (
-    <group
-      position={mobile ? [0, 6.8, -92] : [0, 7, -68]}
-      rotation={[0, -0.12, 0]}
-    >
-      {/* no mound: the flattened sphere read as a thin black slab
-          across the What-I-do frame and the camera flew into it */}
-      {scene && <primitive object={scene} scale={mobile ? 7 : 8} />}
+    <group position={[-2.05 * scale, -1.6, mobile ? -47 : -48]} rotation={[0, Math.PI / 2, 0]}>
+      <primitive object={scene} scale={scale} />
     </group>
   );
 }
@@ -984,7 +914,7 @@ function Billboard({ mobile }: { mobile: boolean }) {
   const tex = useMemo(makeBillboardTexture, []);
   return (
     <group
-      position={mobile ? [3.1, 0, -19] : [3.9, 0, -18]}
+      position={mobile ? [3.4, 0, -16] : [4.3, 0, -8]}
       rotation={[0, -0.24, 0]}
       scale={mobile ? 0.66 : 0.78}
     >
@@ -1902,8 +1832,7 @@ function Rig({ mobile }: { mobile: boolean }) {
     sampleKeys(p, pos, tgt);
     /* Portrait framing: the journey keys are composed for landscape.
        On a tall phone the horizontal FOV collapses, so pull the
-       camera back, lift it, aim higher (less empty grass, church +
-       castle centred above the hero name) and widen the FOV — all
+       camera back, lift it, aim higher (less empty grass, ruined church centred above the hero name) and widen the FOV — all
        fading out by the hall entrance so the interior path is
        unchanged. Desktop/landscape untouched. */
     const aspect = state.size.width / Math.max(state.size.height, 1);
@@ -1979,7 +1908,7 @@ function Rig({ mobile }: { mobile: boolean }) {
       (scene.fog as THREE.Fog).color.copy(sky);
       const fog = scene.fog as THREE.Fog;
       // portrait: push fog out so the far ground doesn't fog into a
-      // white horizon band under the castle (owner's phone shot)
+      // white horizon band (owner's phone shot)
       const near0 = aspect < 1 ? 108 : 78;
       const far0 = aspect < 1 ? 265 : 200;
       fog.near = THREE.MathUtils.lerp(near0, 110, THREE.MathUtils.clamp((p - 0.7) / 0.2, 0, 1));
@@ -2019,15 +1948,6 @@ function Rig({ mobile }: { mobile: boolean }) {
   );
 }
 
-function DelayedCastle({ mobile }: { mobile: boolean }) {
-  const [show, setShow] = useState(false);
-  useEffect(() => {
-    const id = setTimeout(() => setShow(true), 900);
-    return () => clearTimeout(id);
-  }, []);
-  return show ? <Group label="castle"><Castle mobile={mobile} /></Group> : null;
-}
-
 export default function Scene({ mobile }: { mobile: boolean }) {
   /* Every group sits behind its own error + suspense boundary, so one
      missing model skips just that piece. Later scenes (hall, night,
@@ -2046,13 +1966,10 @@ export default function Scene({ mobile }: { mobile: boolean }) {
       <Group label="day-sky"><DaySky /></Group>
       <StageGate max={0.3}>
         <Group label="landscape"><Landscape mobile={mobile} /></Group>
-        <Group label="church"><Chapel mobile={mobile} /></Group>
+        <Group label="ruined-church"><RuinedChurch mobile={mobile} /></Group>
         <Group label="billboard"><Billboard mobile={mobile} /></Group>
         <Group label="floating-note"><FloatingNote mobile={mobile} /></Group>
       </StageGate>
-      {/* portrait: castle leaves earlier so it never looms over the
-          hall entrance on a narrow screen */}
-      <StageGate max={mobile ? 0.26 : 0.3}><DelayedCastle mobile={mobile} /></StageGate>
       <StageGate max={0.28}><Group label="petals"><Petals mobile={mobile} /></Group></StageGate>
       {stage >= 1 && (
         <>
@@ -2075,6 +1992,6 @@ export default function Scene({ mobile }: { mobile: boolean }) {
 }
 
 /* Hero essentials only — every other model loads on scroll. */
-useGLTF.preload("/models/small-church.glb");
+useGLTF.preload("/models/ruined-church.glb");
 useGLTF.preload("/models/sakura-tree.glb");
 useGLTF.preload("/models/stepping-stones.glb");

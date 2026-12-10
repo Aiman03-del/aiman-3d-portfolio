@@ -62,8 +62,7 @@ Real downloaded models (free, no account needed), in `public/models/` and
 
 | Asset | Source | License |
 | --- | --- | --- |
-| `small-church.glb` — “Small church” (hero house; user-supplied, optimised 10.3 MB → 435 KB, simplified, 1024px WebP, meshopt) | Sketchfab — https://sketchfab.com/3d-models/small-church-c544ccb6eab84bc482baf0f120116acb | **CC Attribution** — “Small church” by mthirshath |
-| `black-castle.glb` — “Low Poly Black Castle” (castle on hill behind church; user-supplied, optimised 14.3 MB → 594 KB, 512px WebP, meshopt) | Sketchfab — https://sketchfab.com/3d-models/low-poly-black-castle-57cd59cff9014e1abbe276457e555413 | **CC Attribution** — “Low Poly Black Castle” by Bl4ckGh0st |
+| `ruined-church.glb` — “Ruined Church” (the only building; owner-supplied, optimised 14.96 MB → 1.57 MB, simplified, 1024px WebP, meshopt) | Sketchfab — https://sketchfab.com/3d-models/ruined-church-85968ae9da6941bea41614cedfcd3e11 | **CC BY 4.0** — “Ruined Church” by drvrstudio |
 | `starry-sky.glb` — “Starry night sky HDRi background photosphere” (guestbook backdrop; user-supplied, optimised 706 KB → 43 KB, WebP, meshopt) | Sketchfab — https://sketchfab.com/3d-models/starry-night-sky-hdri-background-photosphere-b344e9ef1c3246169d0a312188e213fc | **CC Attribution** — “Starry night sky” by Aliaksandr.melas |
 | `airliner.glb` — “Low Poly Airliner” (finale plane; optimised 257 KB → 38 KB, meshopt) | Sketchfab — https://sketchfab.com/3d-models/low-poly-airliner-f06d488f08764e3ca26f2917d4053c69 | **CC Attribution** — “Low Poly Airliner” by Mauro3D |
 | `grass-chunks.glb` — “Simple grass chunks” (tiled as the ground cover; user-supplied, optimised 20.2 MB → 990 KB, 78k → 12.3k triangles, 512px WebP textures, meshopt) | Sketchfab — https://sketchfab.com/3d-models/simple-grass-chunks-eb4f6dc9d4e3455ea3435385faf58b60 | **CC Attribution** — credit shown in site footer + finale: “Simple grass chunks” by 3dhdscan, CC Attribution |
