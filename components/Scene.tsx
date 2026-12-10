@@ -375,7 +375,7 @@ function Landscape({ mobile }: { mobile: boolean }) {
     // side/front framing only — owner asked for no trees behind the house,
     // so nothing blocks the ruined church facade (z=-36)
     const spots: [number, number][] = [
-      [-6.8, -5], [7.2, -7], [-8.2, -12], [8.8, -15],
+      [-10.4, -11], [10.8, -13], [-8.2, -12], [8.8, -15],
       [-9.6, -19], [10.2, -22], [-11, -26], [11.5, -28],
       // road rows flanking the approach to the church arch
       [-5.4, 6], [5.6, 3], [-11.2, -23], [11.4, -25],
@@ -414,11 +414,12 @@ function Landscape({ mobile }: { mobile: boolean }) {
             const src = (o as THREE.Mesh).material as THREE.MeshStandardMaterial;
             if (src && /leaves/i.test(src.name)) {
               const mat = src.clone();
-              mat.alphaTest = 0.04;
+              mat.alphaTest = 0.015;
               mat.transparent = false;
               mat.side = THREE.DoubleSide;
+              mat.color = new THREE.Color("#ffd9e8");
               mat.emissive = new THREE.Color("#f2a0bc");
-              mat.emissiveIntensity = 0.38;
+              mat.emissiveIntensity = 0.24;
               if (src.map) mat.emissiveMap = src.map;
               (o as THREE.Mesh).material = mat;
             }
@@ -431,6 +432,40 @@ function Landscape({ mobile }: { mobile: boolean }) {
         const wrap = new THREE.Group();
         clone.position.set(-centre.x, -box.min.y, -centre.z);
         wrap.add(clone);
+        /* The owner's sakura canopy is sparse (bare pink branches).
+           Densify with the model's OWN leaves geometry only: two
+           extra leaves-only copies rotated around the trunk and
+           slightly shrunk/lifted. No invented blobs. */
+        for (const [ry, s, dy] of [[0.7, 1.18, 0.05], [1.5, 1.12, 0.22], [2.15, 1.24, 0.1], [-0.8, 1.14, 0.3], [-1.6, 1.2, 0.15], [-2.4, 1.08, 0.45]] as const) {
+          const extra = sakura.scene.clone(true);
+          extra.traverse((o) => {
+            if (/sandals|box002/i.test(o.name)) o.visible = false;
+            if ((o as THREE.Mesh).isMesh) {
+              const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial;
+              if (!m || !/leaves/i.test(m.name)) o.visible = false;
+              else {
+                const mat = m.clone();
+                mat.alphaTest = 0;
+                mat.transparent = true;
+                mat.opacity = 0.96;
+                mat.depthWrite = false;
+                mat.side = THREE.DoubleSide;
+                mat.color = new THREE.Color("#ffd9e8");
+                mat.emissive = new THREE.Color("#f2a0bc");
+                mat.emissiveIntensity = 0.24;
+                if (m.map) mat.emissiveMap = m.map;
+                (o as THREE.Mesh).material = mat;
+              }
+            }
+          });
+          const holder = new THREE.Group();
+          extra.position.set(-centre.x, -box.min.y, -centre.z);
+          holder.add(extra);
+          holder.rotation.y = ry;
+          holder.scale.set(s, 1.02, s);
+          holder.position.y = dy;
+          wrap.add(holder);
+        }
         return {
           ...t,
           clone: wrap,
@@ -507,7 +542,7 @@ function Landscape({ mobile }: { mobile: boolean }) {
           let idx = 0;
           for (let z = 16; z >= -30; z -= 1.65) {
             for (const side of [-1, 1]) {
-              const r = 0.13 + rand() * 0.1;
+              const r = 0.07 + rand() * 0.055;
               m.compose(
                 new THREE.Vector3(
                   side * (2.25 + rand() * 0.35),
@@ -515,7 +550,7 @@ function Landscape({ mobile }: { mobile: boolean }) {
                   z + (rand() - 0.5) * 0.8
                 ),
                 q.setFromEuler(new THREE.Euler(rand() * 3, rand() * 3, 0)),
-                new THREE.Vector3(r, r * 0.8, r)
+                new THREE.Vector3(r, r * 0.5, r)
               );
               mesh.setMatrixAt(idx, m);
               col.set(palette[Math.floor(rand() * palette.length)]);
@@ -899,7 +934,7 @@ function RuinedChurch({ mobile }: { mobile: boolean }) {
         if (src && "emissive" in src) {
           const mat = src.clone();
           mat.emissive = new THREE.Color("#8a6a4d");
-          mat.emissiveIntensity = 0.34;
+          mat.emissiveIntensity = 0.52;
           mat.transparent = true;
           if (src.map) mat.emissiveMap = src.map;
           (o as THREE.Mesh).material = mat;
@@ -941,9 +976,9 @@ function Billboard({ mobile }: { mobile: boolean }) {
   const tex = useMemo(makeBillboardTexture, []);
   return (
     <group
-      position={mobile ? [3.4, 0, -16] : [4.3, 0, -8]}
+      position={mobile ? [3.4, 0, -16] : [4.7, 0, -10.5]}
       rotation={[0, -0.24, 0]}
-      scale={mobile ? 0.66 : 0.78}
+      scale={mobile ? 0.66 : 0.68}
     >
       {[-2.2, 2.2].map((x) => (
         <mesh key={x} position={[x, 1.7, 0]} castShadow>
@@ -1611,7 +1646,7 @@ function NightSky({ mobile }: { mobile: boolean }) {
       {/* starry photosphere backdrop (model radius ~177) */}
       {skyScene && <primitive object={skyScene} position={[0, 6, -150]} scale={0.82} />}
       {moonScene && (
-        <group position={[0, 49, -205]} scale={1.65}>
+        <group position={[-30, 52, -205]} scale={1.05}>
           <primitive object={moonScene} position={[-0.1, -4.24, 2.92]} />
         </group>
       )}
@@ -1694,7 +1729,7 @@ function Clouds({ mobile }: { mobile: boolean }) {
           } else {
             mat.color.set(p.warm > 0.5 ? "#f9c39a" : "#f6b8c1");
             mat.emissive = new THREE.Color("#e87f5f");
-            mat.emissiveIntensity = 0.34;
+            mat.emissiveIntensity = 0.52;
           }
           (o as THREE.Mesh).material = mat;
         }

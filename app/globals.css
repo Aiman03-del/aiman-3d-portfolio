@@ -601,3 +601,12 @@ button { font-family: inherit; cursor: pointer; }
   .credits-items{font-size:13.5px}
   .credits-track{animation-duration:75s}
 }
+
+/* --- audit improvement pass --- */
+.hero-overlay .hero-name{font-size:clamp(48px,9vw,118px);max-width:96vw}
+.ov-favourites{padding-bottom:3.5vh}
+.cinema-caption{padding:10px 22px 12px}
+.cinema-caption h2{font-size:clamp(24px,3.4vw,38px)}
+.cinema-caption .label{margin-bottom:4px}
+.cinema-count{margin-top:4px}
+@media (max-width:820px){.hero-overlay .hero-name{font-size:clamp(42px,12.5vw,60px)}}
