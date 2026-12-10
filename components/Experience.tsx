@@ -69,42 +69,60 @@ function Loader() {
   );
 }
 
-/* Selected work lives on the hall's left wall as posters (Scene.tsx).
-   These arrows are the controls: each click moves the camera to the
-   next/previous project poster, one by one. The card below carries
-   the words + live link for whichever poster the camera is facing. */
-function WorkWall({ interactive }: { interactive: boolean }) {
+/* Selected work, inside the ruined church: split panel — device
+   mockup (laptop/tablet/mobile) on one side, description on the
+   other, no overlap with the 3D poster behind. BOTH scrolling
+   (scrollIndex from the journey progress) and the arrows advance
+   one project at a time; arrows also scroll the page to that
+   project's stop so scroll + camera + card stay in sync. */
+function WorkWall({ interactive, scrollIndex }: { interactive: boolean; scrollIndex: number }) {
   const [index, setIndex] = useState(0);
   const project = projects[index];
+
+  useEffect(() => {
+    setIndex((prev) => (prev === scrollIndex ? prev : scrollIndex));
+    scrollStore.projectIndex = scrollIndex;
+  }, [scrollIndex]);
+
   const go = (next: number) => {
     const i = (next + projects.length) % projects.length;
     setIndex(i);
     scrollStore.projectIndex = i;
+    // scroll the journey to this project's stop (0.375 .. 0.45)
+    window.dispatchEvent(
+      new CustomEvent("project-jump", { detail: 0.375 + i * 0.025 })
+    );
   };
 
   return (
     <div className="work-wall-ui">
       <article
-        className="parchment work-info"
+        className="work-split"
         key={project.name}
-        style={{ pointerEvents: interactive ? "auto" : "none" }}
+        style={{ pointerEvents: interactive ? "auto" : "none", ["--proj-accent" as string]: project.accent }}
       >
-        <div className="count">
-          {String(index + 1).padStart(2, "0")} / {String(projects.length).padStart(2, "0")}
-        </div>
-        <h3>{project.name}</h3>
-        <div className="kind">{project.kind}</div>
-        <p>{project.description}</p>
-        <div className="tags">
-          {project.tags.map((t) => (
-            <span key={t}>{t}</span>
-          ))}
-        </div>
-        <div className="links">
-          <a href={project.url} target="_blank" rel="noreferrer">
-            Visit live site ↗
-          </a>
-          <a href="/work">All work</a>
+        <figure className="work-mockup">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={project.image} alt={`${project.name} on laptop, tablet and mobile`} />
+        </figure>
+        <div className="work-desc">
+          <div className="count">
+            {String(index + 1).padStart(2, "0")} / {String(projects.length).padStart(2, "0")}
+          </div>
+          <h3>{project.name}</h3>
+          <div className="kind">{project.kind}</div>
+          <p>{project.description}</p>
+          <div className="tags">
+            {project.tags.map((t) => (
+              <span key={t}>{t}</span>
+            ))}
+          </div>
+          <div className="links">
+            <a className="visit" href={project.url} target="_blank" rel="noreferrer">
+              Visit live site ↗
+            </a>
+            <a href="/work">All work</a>
+          </div>
         </div>
       </article>
       <div
@@ -127,7 +145,7 @@ function WorkWall({ interactive }: { interactive: boolean }) {
       <p className="work-hint">
         {index === projects.length - 1
           ? "Keep scrolling — the cinema gallery is next ↓"
-          : "Tap the arrows — the camera walks the wall"}
+          : "Scroll or tap the arrows — next project"}
       </p>
     </div>
   );
@@ -241,6 +259,7 @@ export default function Experience() {
   const root = useRef<HTMLDivElement>(null!);
   const [section, setSection] = useState("hero");
   const [cinemaIndex, setCinemaIndex] = useState(0);
+  const [projectIndex, setProjectIndex] = useState(0);
   const mobile = useMemo(
     () => typeof window !== "undefined" && window.innerWidth < 820,
     []
@@ -259,6 +278,15 @@ export default function Experience() {
       gsap.ticker.lagSmoothing(0);
       (root.current as unknown as { _raf: typeof raf })._raf = raf;
     }
+
+    const onProjectJump = (e: Event) => {
+      const p = (e as CustomEvent<number>).detail;
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      const y = p * max;
+      if (lenis) lenis.scrollTo(y, { duration: 1.4 });
+      else window.scrollTo({ top: y, behavior: "smooth" });
+    };
+    window.addEventListener("project-jump", onProjectJump);
 
     const ctx = gsap.context(() => {
       const tl = gsap.timeline({
@@ -283,10 +311,15 @@ export default function Experience() {
             setSection((prev) => (prev === next ? prev : next));
             // cinema gallery: which poster the scroll camera is on
             const ci = Math.round(
-              Math.min(1, Math.max(0, (p - 0.475) / 0.165)) *
+              Math.min(1, Math.max(0, (p - 0.49) / 0.15)) *
                 (favourites.length - 1)
             );
             setCinemaIndex((prev) => (prev === ci ? prev : ci));
+            // projects: scrolling through the work range walks them one by one
+            const pi = Math.round(
+              Math.min(1, Math.max(0, (p - 0.375) / 0.075)) * (projects.length - 1)
+            );
+            setProjectIndex((prev) => (prev === pi ? prev : pi));
           },
         },
       });
@@ -307,10 +340,10 @@ export default function Experience() {
         { autoAlpha: 0, y: -60, duration: 4, immediateRender: true },
         5
       );
-      show(".ov-what", 10.5, 19.5);
-      show(".ov-hall", 25.5, 33);
-      show(".ov-work", 36.5, 44.5);
-      show(".ov-favourites", 48, 62);
+      show(".ov-what", 10.5, 16.8);
+      show(".ov-hall", 26.5, 33.5);
+      show(".ov-work", 36.5, 46.2);
+      show(".ov-favourites", 47.6, 62);
       show(".ov-stars", 66, 76.5);
       show(".ov-next", 81.5, 87);
       tl.fromTo(
@@ -330,6 +363,7 @@ export default function Experience() {
     }, root);
 
     return () => {
+      window.removeEventListener("project-jump", onProjectJump);
       ctx.revert();
       if (lenis) {
         const raf = (root.current as unknown as { _raf?: (t: number) => void })._raf;
@@ -419,7 +453,7 @@ export default function Experience() {
             Four sites, <span className="accent-it">live</span> right now
           </h2>
         </div>
-        <WorkWall interactive={section === "work"} />
+        <WorkWall interactive={section === "work"} scrollIndex={projectIndex} />
       </section>
 
       {/* Cinema gallery — scrolling walks the camera poster to poster */}

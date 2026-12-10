@@ -4,6 +4,7 @@ import { Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "
 import * as THREE from "three";
 import { useFrame, useThree } from "@react-three/fiber";
 import { useGLTF, useTexture } from "@react-three/drei";
+import { clone as skeletonClone } from "three/examples/jsm/utils/SkeletonUtils.js";
 import SafeBoundary from "./ErrorBoundary";
 import { scrollStore } from "@/lib/store";
 import { favourites, projects } from "@/lib/data";
@@ -77,10 +78,11 @@ function StageGate({ min = 0, max = 1, children }: { min?: number; max?: number;
 /* ------------------------------------------------------------------ */
 const KEYS: [number, [number, number, number], [number, number, number]][] = [
   [0.0, [0, 5.0, 17], [0, 3.1, -30]], // hero hillside — tight mobile framing, less empty sky
-  [0.13, [0, 5.2, -4], [0, 4.2, -40]], // down the lamp-lit road to the church
-  [0.185, [0, 4.35, -25], [0, 4.25, -58]], // centred on the ruined church arch
-  [0.25, [0, 4.6, -43], [0, 5.0, -84]], // through the arch into the church interior
-  [0.31, [0, 5.9, -53], [0, 5.5, -100]], // gliding through the hall entrance arch
+  [0.13, [0, 4.7, -4], [0, 5.0, -40]], // straight down the lamp-lit road, arch centred
+  [0.185, [0, 5.1, -23], [0, 5.2, -58]], // centred on the ruined church arch opening
+  [0.22, [0, 5.2, -36], [0, 5.4, -84]], // through the arch centre, walking in
+  [0.25, [0, 5.7, -46], [-2, 5.5, -88]], // inside, beginning the turn into the room
+  [0.31, [2.5, 5.9, -55], [-5, 5.4, -92]], // angled naturally toward the project wall
   [0.37, [0, 5.6, -64], [0, 5.4, -102]], // inside the hall — selected work
   // 0.37-0.47 the project-wall override (Rig) walks the left wall by
   // arrow clicks; 0.475-0.64 the cinema override visits each movie
@@ -147,9 +149,9 @@ function sampleSky(p: number, out: THREE.Color): number {
 const PROJECT_Z = [-64, -72, -80, -88]; // one poster per project
 const PROJECT_WALL_X = -15.55;
 function moviePosterPos(i: number): [number, number] {
-  const col = i % 5;
-  const row = Math.floor(i / 5);
-  return [-10.4 + col * 5.2, row === 0 ? 7.6 : 3.6];
+  const col = i % 4;
+  const row = Math.floor(i / 4);
+  return [-7.8 + col * 5.2, row === 0 ? 7.6 : 3.6];
 }
 function smooth01(t: number) {
   const c = THREE.MathUtils.clamp(t, 0, 1);
@@ -893,7 +895,7 @@ function RuinedChurch({ mobile }: { mobile: boolean }) {
         if (src && "emissive" in src) {
           const mat = src.clone();
           mat.emissive = new THREE.Color("#8a6a4d");
-          mat.emissiveIntensity = 0.16;
+          mat.emissiveIntensity = 0.34;
           if (src.map) mat.emissiveMap = src.map;
           (o as THREE.Mesh).material = mat;
         }
@@ -901,10 +903,16 @@ function RuinedChurch({ mobile }: { mobile: boolean }) {
     });
     return clone;
   }, [church]);
+  const gate = useRef<THREE.Group>(null!);
+  useFrame(() => {
+    // once the camera is through the arch the photogrammetry shell
+    // would fill the frame as brown blur — the hall interior takes over
+    if (gate.current) gate.current.visible = scrollStore.progress < 0.275;
+  });
   if (!scene) return null;
   const scale = mobile ? 1.45 : 1.65;
   return (
-    <group position={[-2.05 * scale, -1.6, mobile ? -47 : -48]} rotation={[0, Math.PI / 2, 0]}>
+    <group ref={gate} position={[-2.05 * scale, -1.6, mobile ? -47 : -48]} rotation={[0, Math.PI / 2, 0]}>
       <primitive object={scene} scale={scale} />
     </group>
   );
@@ -1719,15 +1727,15 @@ function Airplane() {
 
   useFrame((state) => {
     const t = state.clock.elapsedTime;
-    group.current.position.y = 18.2 + Math.sin(t * 0.55) * 0.5;
+    group.current.position.y = 21.4 + Math.sin(t * 0.55) * 0.5;
     group.current.visible = scrollStore.progress > 0.79;
-    group.current.position.x = -1.6 + Math.sin(t * 0.2) * 0.9;
+    group.current.position.x = -6.2 + Math.sin(t * 0.2) * 0.9;
     group.current.rotation.z = 0.13 + Math.sin(t * 0.45) * 0.035; // gentle bank
     group.current.rotation.y = -0.85 + Math.sin(t * 0.16) * 0.06;
   });
 
   return (
-    <group ref={group} position={[-1.6, 18.2, -206]}>
+    <group ref={group} position={[-6.2, 21.4, -206]}>
       {/* model bounds centred via offset (span 19.8, length 20.8, scaled 0.55) */}
       {plane && <primitive object={plane} position={[0, -1.5, 2.4]} scale={0.45} />}
       {/* contrails removed: open cylinders read as transparent rectangles */}
@@ -1751,7 +1759,8 @@ function BirdFlock({
   const group = useRef<THREE.Group>(null!);
   const { clone, mixer } = useMemo(() => {
     if (!gltf) return { clone: null, mixer: null };
-    const clone = gltf.scene.clone(true);
+    // skinned birds: plain clone(true) breaks the skeleton (invisible)
+    const clone = skeletonClone(gltf.scene);
     clone.traverse((o) => {
       if ((o as THREE.Mesh).isMesh) {
         const mat = ((o as THREE.Mesh).material as THREE.MeshStandardMaterial).clone();
@@ -1789,9 +1798,11 @@ function BirdFlock({
 function Birds() {
   return (
     <>
-      {/* finale sunset flock near the airliner */}
-      <BirdFlock position={[-16, 16, -206]} scale={2.4} drift={7} />
-      <BirdFlock position={[18, 19, -218]} scale={1.9} drift={6} />
+      {/* finale sunset flock flying around the airliner (plane at
+          [-1.6, 18.2, -206]) — big and close so the birds read clearly */}
+      <BirdFlock position={[-11.5, 24, -201]} scale={4.4} drift={3.5} />
+      <BirdFlock position={[-0.5, 19.2, -208]} scale={3.9} drift={3} />
+      <BirdFlock position={[-6, 26.5, -214]} scale={3.4} drift={4} />
       {/* a few around the hero trees */}
       <BirdFlock position={[-15, 13.5, -34]} scale={1.15} drift={4} />
     </>
@@ -1879,7 +1890,7 @@ function Rig({ mobile }: { mobile: boolean }) {
       smooth01((p - 0.465) / 0.03) * (1 - smooth01((p - 0.645) / 0.035));
     if (wCinema > 0.001) {
       const f =
-        THREE.MathUtils.clamp((p - 0.475) / (0.64 - 0.475), 0, 1) *
+        THREE.MathUtils.clamp((p - 0.49) / (0.64 - 0.49), 0, 1) *
         (favourites.length - 1);
       const i0 = Math.min(Math.floor(f), favourites.length - 2);
       // dwell on each poster, then glide to the next
@@ -1888,8 +1899,8 @@ function Rig({ mobile }: { mobile: boolean }) {
       const [bx, by] = moviePosterPos(i0 + 1);
       const cx = THREE.MathUtils.lerp(ax, bx, t);
       const cy = THREE.MathUtils.lerp(ay, by, t);
-      wantPos.set(cx, cy, portrait ? -97.4 : -95);
-      wantTgt.set(cx, cy, -104.55);
+      wantPos.set(cx, cy + 0.3, portrait ? -93.5 : -91.5);
+      wantTgt.set(cx, cy - 0.2, -104.55);
       pos.lerp(wantPos, wCinema);
       tgt.lerp(wantTgt, wCinema);
     }

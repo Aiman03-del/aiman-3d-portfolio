@@ -19,6 +19,7 @@ export const projects: Project[] = [
     url: "https://cineorbit1.vercel.app/",
     accent: "#c9973f",
     surface: "#17130d",
+    image: "/projects/cineorbit-mockup.webp",
   },
   {
     name: "FreshHire",
@@ -29,7 +30,7 @@ export const projects: Project[] = [
     url: "https://freshhirehub.vercel.app/",
     accent: "#2f7d5c",
     surface: "#f4f1ea",
-    image: "/freshhire.webp",
+    image: "/projects/freshhire-mockup.webp",
   },
   {
     name: "Wavvy",
@@ -40,6 +41,7 @@ export const projects: Project[] = [
     url: "https://wavvyplay.vercel.app/",
     accent: "#b4552d",
     surface: "#1c1410",
+    image: "/projects/wavvy-mockup.webp",
   },
   {
     name: "Falcon Warriors",
@@ -50,6 +52,7 @@ export const projects: Project[] = [
     url: "https://falcon-warriors.vercel.app/",
     accent: "#7a4a21",
     surface: "#141a12",
+    image: "/projects/falcon-mockup.webp",
   },
 ];
 
@@ -79,13 +82,11 @@ export const favourites = [
   { title: "Breaking Bad", hue: "#3d5a3a", poster: "/posters/breaking-bad.webp" },
   { title: "Money Heist", hue: "#7a2e2e", poster: "/posters/money-heist.webp" },
   { title: "Game of Thrones", hue: "#3a4149", poster: "/posters/game-of-thrones.webp" },
-  { title: "Peaky Blinders", hue: "#4a3b2c", poster: "/posters/peaky-blinders.webp" },
-  { title: "The Office", hue: "#8a7a4a", poster: "/posters/the-office.webp" },
   { title: "Dark", hue: "#2c3436", poster: "/posters/dark.webp" },
   { title: "Interstellar", hue: "#31435c", poster: "/posters/interstellar.webp" },
-  { title: "Your Name", hue: "#7a5a72", poster: "/posters/your-name.webp" },
-  { title: "A Silent Voice", hue: "#5a7a72", poster: "/posters/a-silent-voice.webp" },
-  { title: "Queen of Tears", hue: "#8a5a5e", poster: "/posters/queen-of-tears.webp" },
+  { title: "13 Reasons Why", hue: "#2c3a4a", poster: "/posters/13-reasons-why.webp" },
+  { title: "(500) Days of Summer", hue: "#7a6a3a", poster: "/posters/500-days-of-summer.webp" },
+  { title: "The Body", hue: "#3a3f3a", poster: "/posters/the-body.webp" },
 ];
 
 export type StarEntry = { name: string; title: string; x: number; y: number; size: number };

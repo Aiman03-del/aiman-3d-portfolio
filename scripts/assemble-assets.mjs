@@ -35,6 +35,11 @@ const REMOVED = new Set([
   "public/models/grass-chunks.glb", // debris piles on phone (owner screenshot)
   "public/models/small-church.glb", // replaced by owner's Ruined Church
   "public/models/black-castle.glb", // removed: only the Ruined Church remains
+  "public/posters/your-name.webp", // removed from favourites (owner)
+  "public/posters/a-silent-voice.webp",
+  "public/posters/queen-of-tears.webp",
+  "public/posters/peaky-blinders.webp",
+  "public/posters/the-office.webp",
 ]);
 for (const p of REMOVED) if (existsSync(p)) unlinkSync(p);
 
