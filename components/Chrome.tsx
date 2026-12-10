@@ -44,6 +44,43 @@ export function TopBar() {
   );
 }
 
+/* Credits marquee — same elegant ticker as the main-page finale,
+   shared by the finale and the About/Work footer. */
+export function CreditsMarquee() {
+  return (
+    <div className="credits">
+      <div className="credits-head">
+        <span className="credits-copy serif">© 2026 Aiman Uddin Siam</span>
+        <span className="credits-built">Built in Bangladesh</span>
+      </div>
+      <div className="credits-marquee" aria-label="3D model credits">
+        <div className="credits-track">
+          {[0, 1].map((copy) => (
+            <div className="credits-run" key={copy} aria-hidden={copy === 1}>
+              {([
+                ["The Palace", "Bearded Man — Agor_2012 (CC BY 4.0) · Low Poly Black Castle — Bl4ckGh0st (CC BY 4.0) · Slate Stepping Stones — Oyugi Mark (CC BY 4.0) · Street Lamp — kotelev · Wooden Park Bench — TheMadraver · Ambient sound synthesized in-browser"],
+                ["Nature", "Sakura tree — TatianaDevos (CC BY-NC-ND 4.0) · Pine Tree — Wersaus33 · Coconut Palm — iGauravRajput · Generic grass — Aartee · Grass — Cosmic_dust · Simple grass chunks — 3dhdscan · Flower — alexerhart · Flowering Plant — yanix · Free Rock Assets Pack — JonhGillessen"],
+                ["The Hall", "Wooden Floor Texture — JennyB · Metal hanging lantern — Qwert Models · Old table — EricKos · Mosswood chair — iGauravRajput · Victorian Bookshelf — Jonnie"],
+                ["Sky & Flight", "Starry night sky — Aliaksandr.melas · moon — Waiz · Stylized clouds — lavakongen · Sky Pano - Barcelona Rooftops — MozillaHubs (CC BY-NC-SA 4.0) · Low Poly Airliner — Mauro3D · Birds — Zacxophone (Sketchfab Standard)"],
+              ] as [string, string][]).map(([group, items]) => (
+                <span className="credits-chunk" key={group}>
+                  <span className="credits-group-label">{group}</span>
+                  <span className="credits-items">{items}</span>
+                  <span className="credits-diamond" aria-hidden="true" />
+                </span>
+              ))}
+            </div>
+          ))}
+        </div>
+      </div>
+      <p className="credits-note">
+        3D models under CC Attribution unless noted · Poster images via TMDB, © respective owners;
+        not endorsed or certified by TMDB
+      </p>
+    </div>
+  );
+}
+
 export function SiteFooter() {
   return (
     <footer className="site-footer">
@@ -60,41 +97,9 @@ export function SiteFooter() {
         <a href={links.fiverr} target="_blank" rel="noreferrer">Fiverr</a>
         <a href={`mailto:${links.email}`}>{links.email}</a>
       </div>
-      <div className="col">
-        <span className="label">Credits</span>
-        <span>“Low Poly Black Castle” by Bl4ckGh0st, CC BY 4.0</span>
-        <span>“Starry night sky” by Aliaksandr.melas, CC Attribution</span>
-        <span>“Pine Tree - PS1 Low Poly” by Wersaus33, CC BY 4.0</span>
-        <span>“Generic grass” by Aartee, CC BY 4.0</span>
-        <span>“Grass” by Cosmic_dust, CC Attribution</span>
-        <span>“Flower” by alexerhart, “Flowering Plant” by yanix, “Coconut Palm” by iGauravRajput, CC BY 4.0</span>
-        <span>“Low poly street lamp” by kotelev, CC Attribution</span>
-        <span>“Old table” by EricKos, “Mosswood chair” by iGauravRajput, CC BY 4.0</span>
-        <span>“Victorian Bookshelf” by Jonnie, “moon” by Waiz, CC Attribution</span>
-        <span>
-          “Simple grass chunks” by{" "}
-          <a
-            href="https://sketchfab.com/3d-models/simple-grass-chunks-eb4f6dc9d4e3455ea3435385faf58b60"
-            target="_blank"
-            rel="noreferrer"
-          >
-            3dhdscan
-          </a>
-          , CC Attribution
-        </span>
-        <span>“Tileable Stylized Wooden Floor Texture” by JennyB, CC Attribution</span>
-        <span>“Metal hanging lantern” by Qwert Models, CC Attribution</span>
-        <span>“Stylized clouds” by lavakongen, CC BY 4.0</span>
-        <span>“Sky Pano - Barcelona Rooftops” by MozillaHubs, CC BY-NC-SA 4.0</span>
-        <span>Poster images via TMDB — © respective owners. This product uses the TMDB API but is not endorsed or certified by TMDB.</span>
-        <span>“Free Rock Assets Pack” by JonhGillessen, CC Attribution</span>
-        <span>“Low Poly Airliner” by Mauro3D, CC Attribution</span>
-        <span>“Sakura tree” by TatianaDevos, CC BY-NC-ND 4.0</span>
-        <span>“Birds” by Zacxophone, Sketchfab Standard</span>
-        <span>“Wooden Park Bench” by TheMadraver, CC Attribution</span>
-        <span>“Slate Stepping Stones” by Oyugi Mark, CC BY 4.0</span>
+      <div style={{ width: "100%" }}>
+        <CreditsMarquee />
       </div>
-      <div className="copy">© 2026 Aiman Uddin Siam. Built in Bangladesh.</div>
     </footer>
   );
 }

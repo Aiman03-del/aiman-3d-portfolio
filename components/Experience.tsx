@@ -8,7 +8,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Lenis from "lenis";
 import Scene from "./Scene";
 import SafeBoundary from "./ErrorBoundary";
-import { TopBar } from "./Chrome";
+import { TopBar, CreditsMarquee } from "./Chrome";
 import { projects, favourites, seedStars, links, type StarEntry } from "@/lib/data";
 import { scrollStore } from "@/lib/store";
 import { ambient } from "@/lib/ambient";
@@ -322,6 +322,54 @@ export default function Experience() {
     };
     window.addEventListener("project-jump", onProjectJump);
 
+    /* Arrow/WASD drive: holding ↑/W walks the character AND the whole
+       journey forward into the palace; ↓/S turns him around and walks
+       back toward the camera. Velocity eases in/out like real walking
+       instead of jumping. (←/→ strafe is handled by the Walker.) */
+    const driveKeys = new Set<string>();
+    const isTyping = () => {
+      const el = document.activeElement as HTMLElement | null;
+      return !!el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.isContentEditable);
+    };
+    const driveDown = (e: KeyboardEvent) => {
+      const k = e.key.toLowerCase();
+      if (!["arrowup", "arrowdown", "arrowleft", "arrowright", "w", "s"].includes(k) || isTyping()) return;
+      if (k.startsWith("arrow")) e.preventDefault();
+      driveKeys.add(k);
+    };
+    const driveUp = (e: KeyboardEvent) => driveKeys.delete(e.key.toLowerCase());
+    const driveBlur = () => driveKeys.clear();
+    window.addEventListener("keydown", driveDown);
+    window.addEventListener("keyup", driveUp);
+    window.addEventListener("blur", driveBlur);
+    let driveVel = 0; // px per second, signed
+    let driveLast = performance.now();
+    let driveRaf = 0;
+    const driveTick = (now: number) => {
+      driveRaf = requestAnimationFrame(driveTick);
+      const dt = Math.min((now - driveLast) / 1000, 0.05);
+      driveLast = now;
+      const fwd = driveKeys.has("arrowup") || driveKeys.has("w");
+      const back = driveKeys.has("arrowdown") || driveKeys.has("s");
+      const target = (fwd ? 1 : 0) - (back ? 1 : 0);
+      const maxSpeed = window.innerHeight * 1.35; // px/s — a brisk walk
+      const accel = window.innerHeight * 2.4;
+      if (target !== 0) {
+        driveVel += Math.sign(target) * accel * dt;
+        driveVel = Math.max(-maxSpeed, Math.min(maxSpeed, driveVel));
+      } else {
+        // ease to a stop, no sudden halt
+        const dec = accel * 1.4 * dt;
+        driveVel = Math.abs(driveVel) <= dec ? 0 : driveVel - Math.sign(driveVel) * dec;
+      }
+      if (driveVel === 0) return;
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      const y = Math.max(0, Math.min(max, window.scrollY + driveVel * dt));
+      if (lenis) lenis.scrollTo(y, { immediate: true, force: true });
+      else window.scrollTo(0, y);
+    };
+    driveRaf = requestAnimationFrame(driveTick);
+
     const ctx = gsap.context(() => {
       const tl = gsap.timeline({
         defaults: { ease: "none" },
@@ -404,6 +452,10 @@ export default function Experience() {
     }, root);
 
     return () => {
+      cancelAnimationFrame(driveRaf);
+      window.removeEventListener("keydown", driveDown);
+      window.removeEventListener("keyup", driveUp);
+      window.removeEventListener("blur", driveBlur);
       window.removeEventListener("project-jump", onProjectJump);
       ctx.revert();
       if (lenis) {
@@ -617,35 +669,8 @@ export default function Experience() {
             Hire me on Fiverr
           </a>
         </div>
-        <div className="credits" style={{ pointerEvents: section === "finale" ? "auto" : "none" }}>
-          <div className="credits-head">
-            <span className="credits-copy serif">© 2026 Aiman Uddin Siam</span>
-            <span className="credits-built">Built in Bangladesh</span>
-          </div>
-          <div className="credits-marquee" aria-label="3D model credits">
-            <div className="credits-track">
-              {[0, 1].map((copy) => (
-                <div className="credits-run" key={copy} aria-hidden={copy === 1}>
-                  {([
-                    ["The Palace", "Bearded Man — Agor_2012 (CC BY 4.0) · Low Poly Black Castle — Bl4ckGh0st (CC BY 4.0) · Slate Stepping Stones — Oyugi Mark (CC BY 4.0) · Street Lamp — kotelev · Wooden Park Bench — TheMadraver · Ambient sound synthesized in-browser"],
-                    ["Nature", "Sakura tree — TatianaDevos (CC BY-NC-ND 4.0) · Pine Tree — Wersaus33 · Coconut Palm — iGauravRajput · Generic grass — Aartee · Grass — Cosmic_dust · Simple grass chunks — 3dhdscan · Flower — alexerhart · Flowering Plant — yanix · Free Rock Assets Pack — JonhGillessen"],
-                    ["The Hall", "Wooden Floor Texture — JennyB · Metal hanging lantern — Qwert Models · Old table — EricKos · Mosswood chair — iGauravRajput · Victorian Bookshelf — Jonnie"],
-                    ["Sky & Flight", "Starry night sky — Aliaksandr.melas · moon — Waiz · Stylized clouds — lavakongen · Sky Pano - Barcelona Rooftops — MozillaHubs (CC BY-NC-SA 4.0) · Low Poly Airliner — Mauro3D · Birds — Zacxophone (Sketchfab Standard)"],
-                  ] as [string, string][]).map(([group, items]) => (
-                    <span className="credits-chunk" key={group}>
-                      <span className="credits-group-label">{group}</span>
-                      <span className="credits-items">{items}</span>
-                      <span className="credits-diamond" aria-hidden="true" />
-                    </span>
-                  ))}
-                </div>
-              ))}
-            </div>
-          </div>
-          <p className="credits-note">
-            3D models under CC Attribution unless noted · Poster images via TMDB, © respective owners;
-            not endorsed or certified by TMDB
-          </p>
+        <div style={{ pointerEvents: section === "finale" ? "auto" : "none" }}>
+          <CreditsMarquee />
         </div>
       </section>
     </div>

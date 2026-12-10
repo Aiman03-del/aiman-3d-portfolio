@@ -1577,6 +1577,219 @@ function EntranceFacade() {
   );
 }
 
+/* Royal four-poster bed, built properly: layered rug, dark-wood frame
+   with rails and turned canopy posts, cream mattress with piping, two
+   plump pillows + bolster, burgundy blanket draped over the sides with
+   a folded gold-trimmed top, arched tufted headboard, footboard, sheer
+   canopy drapes, and side tables with warm lamps. Local axes: width x,
+   length z, head at +z. */
+function RoyalBed({ woodMap }: { woodMap: THREE.Texture | null }) {
+  const wood = "#4a2f18", woodDark = "#38220f", gold = "#c9973f";
+  const cream = "#f3ead6", sheet = "#e9dec6", burgundy = "#7e2434", burgundyDeep = "#5f1a28";
+  return (
+    <group>
+      {/* layered rug with border */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.1, 0]} receiveShadow>
+        <planeGeometry args={[9.6, 12.6]} /><meshStandardMaterial color="#3d1f2b" roughness={1} />
+      </mesh>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.13, 0]} receiveShadow>
+        <planeGeometry args={[8.8, 11.8]} /><meshStandardMaterial color="#5a2b3a" roughness={1} />
+      </mesh>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.16, 0]} receiveShadow>
+        <planeGeometry args={[7.9, 10.9]} /><meshStandardMaterial color="#6e3547" roughness={1} />
+      </mesh>
+      {/* frame: base, side rails, legs */}
+      <mesh position={[0, 0.62, 0]} castShadow receiveShadow>
+        <boxGeometry args={[6.1, 0.55, 9.3]} />
+        <meshStandardMaterial map={woodMap ?? undefined} color={wood} roughness={0.8} />
+      </mesh>
+      {[-3.02, 3.02].map((x) => (
+        <mesh key={x} position={[x, 0.95, 0]} castShadow>
+          <boxGeometry args={[0.22, 0.5, 9.3]} />
+          <meshStandardMaterial map={woodMap ?? undefined} color={woodDark} roughness={0.8} />
+        </mesh>
+      ))}
+      {[[-2.8, 4.35], [2.8, 4.35], [-2.8, -4.35], [2.8, -4.35]].map(([x, z], i) => (
+        <mesh key={i} position={[x, 0.22, z]} castShadow>
+          <cylinderGeometry args={[0.16, 0.22, 0.45, 10]} />
+          <meshStandardMaterial color={woodDark} roughness={0.8} />
+        </mesh>
+      ))}
+      {/* mattress with piping edge */}
+      <mesh position={[0, 1.18, 0]} castShadow receiveShadow>
+        <boxGeometry args={[5.75, 0.62, 8.85]} />
+        <meshStandardMaterial color={sheet} roughness={1} />
+      </mesh>
+      <mesh position={[0, 1.5, 0]}>
+        <boxGeometry args={[5.85, 0.07, 8.95]} />
+        <meshStandardMaterial color={cream} roughness={1} />
+      </mesh>
+      {/* burgundy blanket draped over top and both sides, folded cuff */}
+      <mesh position={[0, 1.56, -1.55]} castShadow>
+        <boxGeometry args={[5.9, 0.22, 5.9]} />
+        <meshStandardMaterial color={burgundy} roughness={1} />
+      </mesh>
+      {[-2.98, 2.98].map((x) => (
+        <mesh key={x} position={[x, 1.12, -1.55]} castShadow>
+          <boxGeometry args={[0.14, 0.95, 5.9]} />
+          <meshStandardMaterial color={burgundyDeep} roughness={1} />
+        </mesh>
+      ))}
+      <mesh position={[0, 1.12, -4.52]} castShadow>
+        <boxGeometry args={[5.9, 0.95, 0.14]} />
+        <meshStandardMaterial color={burgundyDeep} roughness={1} />
+      </mesh>
+      <mesh position={[0, 1.72, 1.32]} rotation={[0, 0, Math.PI / 2]} castShadow>
+        <cylinderGeometry args={[0.17, 0.17, 5.9, 12]} />
+        <meshStandardMaterial color="#8e2c3e" roughness={1} />
+      </mesh>
+      <mesh position={[0, 1.68, 0.95]}>
+        <boxGeometry args={[5.92, 0.06, 0.16]} />
+        <meshStandardMaterial color={gold} roughness={0.45} metalness={0.55} />
+      </mesh>
+      {/* two plump pillows + bolster, propped on the headboard */}
+      {[-1.45, 1.45].map((x) => (
+        <group key={x} position={[x, 1.95, 3.55]} rotation={[-0.42, 0, 0]}>
+          <mesh castShadow scale={[1.25, 0.42, 0.85]}>
+            <sphereGeometry args={[1, 20, 14]} />
+            <meshStandardMaterial color={cream} roughness={1} />
+          </mesh>
+          <mesh position={[0, 0, 0.78]} scale={[1.05, 0.34, 0.12]}>
+            <sphereGeometry args={[1, 16, 12]} />
+            <meshStandardMaterial color={burgundy} roughness={1} />
+          </mesh>
+        </group>
+      ))}
+      <mesh position={[0, 1.78, 2.55]} rotation={[0, 0, Math.PI / 2]} castShadow>
+        <cylinderGeometry args={[0.34, 0.34, 3.4, 14]} />
+        <meshStandardMaterial color={burgundyDeep} roughness={1} />
+      </mesh>
+      {[-1.72, 1.72].map((x) => (
+        <mesh key={x} position={[x, 1.78, 2.55]}>
+          <sphereGeometry args={[0.2, 12, 10]} />
+          <meshStandardMaterial color={gold} roughness={0.4} metalness={0.6} />
+        </mesh>
+      ))}
+      {/* arched tufted headboard with gold crest */}
+      <group position={[0, 0, 4.62]}>
+        <mesh position={[0, 2.5, 0]} castShadow>
+          <boxGeometry args={[6.15, 4.4, 0.34]} />
+          <meshStandardMaterial map={woodMap ?? undefined} color={wood} roughness={0.8} />
+        </mesh>
+        <mesh position={[0, 4.7, 0]} rotation={[0, 0, 0]} castShadow>
+          <cylinderGeometry args={[3.07, 3.07, 0.34, 24, 1, false, 0, Math.PI]} />
+          <meshStandardMaterial map={woodMap ?? undefined} color={wood} roughness={0.8} />
+        </mesh>
+        <mesh position={[0, 2.85, -0.2]}>
+          <boxGeometry args={[5.2, 3.5, 0.12]} />
+          <meshStandardMaterial color={burgundyDeep} roughness={1} />
+        </mesh>
+        {[-1.7, 0, 1.7].map((x) =>
+          [1.9, 2.85, 3.8].map((y) => (
+            <mesh key={`${x}-${y}`} position={[x, y, -0.3]}>
+              <sphereGeometry args={[0.09, 10, 8]} />
+              <meshStandardMaterial color={gold} roughness={0.4} metalness={0.6} />
+            </mesh>
+          ))
+        )}
+        <mesh position={[0, 5.95, 0]}>
+          <sphereGeometry args={[0.34, 14, 12]} />
+          <meshStandardMaterial color={gold} roughness={0.35} metalness={0.7} />
+        </mesh>
+        <mesh position={[0, 5.55, 0]}>
+          <cylinderGeometry args={[0.07, 0.13, 0.5, 8]} />
+          <meshStandardMaterial color={gold} roughness={0.4} metalness={0.6} />
+        </mesh>
+      </group>
+      {/* footboard */}
+      <group position={[0, 0, -4.62]}>
+        <mesh position={[0, 1.45, 0]} castShadow>
+          <boxGeometry args={[6.15, 2.1, 0.3]} />
+          <meshStandardMaterial map={woodMap ?? undefined} color={wood} roughness={0.8} />
+        </mesh>
+        <mesh position={[0, 1.6, 0.18]}>
+          <boxGeometry args={[5.2, 1.35, 0.1]} />
+          <meshStandardMaterial color={burgundyDeep} roughness={1} />
+        </mesh>
+        <mesh position={[0, 2.56, 0]}>
+          <boxGeometry args={[6.3, 0.16, 0.42]} />
+          <meshStandardMaterial color={woodDark} roughness={0.75} />
+        </mesh>
+      </group>
+      {/* canopy: turned posts, top rails, sheer drapes at the head */}
+      {[[-3.0, 4.55], [3.0, 4.55], [-3.0, -4.55], [3.0, -4.55]].map(([x, z], i) => (
+        <group key={i} position={[x, 0, z]}>
+          <mesh position={[0, 3.1, 0]} castShadow>
+            <cylinderGeometry args={[0.15, 0.19, 6.2, 12]} />
+            <meshStandardMaterial map={woodMap ?? undefined} color={wood} roughness={0.8} />
+          </mesh>
+          {[1.1, 3.1, 5.1].map((y) => (
+            <mesh key={y} position={[0, y, 0]}>
+              <torusGeometry args={[0.2, 0.055, 8, 16]} />
+              <meshStandardMaterial color={gold} roughness={0.4} metalness={0.6} />
+            </mesh>
+          ))}
+          <mesh position={[0, 6.42, 0]}>
+            <sphereGeometry args={[0.27, 14, 12]} />
+            <meshStandardMaterial color={gold} roughness={0.35} metalness={0.7} />
+          </mesh>
+        </group>
+      ))}
+      {[-3.0, 3.0].map((x) => (
+        <mesh key={x} position={[x, 6.18, 0]} castShadow>
+          <boxGeometry args={[0.18, 0.2, 9.3]} />
+          <meshStandardMaterial color={woodDark} roughness={0.8} />
+        </mesh>
+      ))}
+      {[-4.55, 4.55].map((z) => (
+        <mesh key={z} position={[0, 6.18, z]} castShadow>
+          <boxGeometry args={[6.2, 0.2, 0.18]} />
+          <meshStandardMaterial color={woodDark} roughness={0.8} />
+        </mesh>
+      ))}
+      {[-2.92, 2.92].map((x) => (
+        <mesh key={x} position={[x, 4.1, 3.6]} rotation={[0, Math.PI / 2, 0]}>
+          <planeGeometry args={[2.1, 4.1]} />
+          <meshStandardMaterial color="#f0e2cc" transparent opacity={0.32} roughness={1} side={THREE.DoubleSide} depthWrite={false} />
+        </mesh>
+      ))}
+      {/* side tables with warm lamps */}
+      {[-4.15, 4.15].map((x) => (
+        <group key={x} position={[x, 0, 3.9]}>
+          <mesh position={[0, 0.95, 0]} castShadow receiveShadow>
+            <boxGeometry args={[1.5, 1.9, 1.3]} />
+            <meshStandardMaterial map={woodMap ?? undefined} color={wood} roughness={0.8} />
+          </mesh>
+          <mesh position={[0, 1.95, 0]}>
+            <boxGeometry args={[1.66, 0.12, 1.46]} />
+            <meshStandardMaterial color={woodDark} roughness={0.75} />
+          </mesh>
+          <mesh position={[0, 1.35, -0.67]}>
+            <boxGeometry args={[1.15, 0.55, 0.05]} />
+            <meshStandardMaterial color={woodDark} roughness={0.8} />
+          </mesh>
+          <mesh position={[0, 1.35, -0.72]}>
+            <sphereGeometry args={[0.09, 10, 8]} />
+            <meshStandardMaterial color={gold} roughness={0.4} metalness={0.6} />
+          </mesh>
+          <mesh position={[0, 2.35, 0]}>
+            <cylinderGeometry args={[0.06, 0.16, 0.7, 10]} />
+            <meshStandardMaterial color={gold} roughness={0.4} metalness={0.6} />
+          </mesh>
+          <mesh position={[0, 2.95, 0]}>
+            <cylinderGeometry args={[0.42, 0.58, 0.62, 16, 1, true]} />
+            <meshStandardMaterial color="#f5d9a0" emissive="#ffb45e" emissiveIntensity={0.85} roughness={1} side={THREE.DoubleSide} />
+          </mesh>
+          <mesh position={[0, 2.9, 0]}>
+            <sphereGeometry args={[0.2, 12, 10]} />
+            <meshBasicMaterial color="#ffd28a" toneMapped={false} fog={false} />
+          </mesh>
+        </group>
+      ))}
+    </group>
+  );
+}
+
 function Hall({ mobile }: { mobile: boolean }) {
   const hallGroup = useRef<THREE.Group>(null!);
   /* Real TMDB poster images (w342, via CineOrbit) in the lightboxes */
@@ -2210,29 +2423,9 @@ function Hall({ mobile }: { mobile: boolean }) {
           <primitive object={chairScenes[1]} position={[0, 0.476, 0]} />
         </group>
       )}
-      {/* Room 3 rest corner: BED PLACEHOLDER — rug + low platform +
-          headboard outline kept clear for the owner's bed model */}
-      <group position={[-10.5, 0, -103]}>
-        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.12, 0]} receiveShadow>
-          <planeGeometry args={[7.6, 10.4]} />
-          <meshStandardMaterial color="#5d4a6e" roughness={1} />
-        </mesh>
-        <mesh position={[0, 0.42, 0]} castShadow receiveShadow>
-          <boxGeometry args={[5.6, 0.65, 8.6]} />
-          <meshStandardMaterial map={woodMap ?? undefined} color="#8a5f38" roughness={0.9} />
-        </mesh>
-        <mesh position={[0, 0.95, 0.4]} castShadow>
-          <boxGeometry args={[5.2, 0.45, 7.6]} />
-          <meshStandardMaterial color="#e8ddc8" roughness={1} />
-        </mesh>
-        <mesh position={[0, 1.35, 3.1]}>
-          <boxGeometry args={[4.4, 0.35, 1.5]} />
-          <meshStandardMaterial color="#f6efdd" roughness={1} />
-        </mesh>
-        <mesh position={[0, 2.1, 4.35]} castShadow>
-          <boxGeometry args={[5.6, 3.6, 0.28]} />
-          <meshStandardMaterial map={woodMap ?? undefined} color="#6e4c2c" roughness={0.9} />
-        </mesh>
+      {/* Room 3 rest corner: royal bed */}
+      <group position={[-10.5, 0, -103]} scale={0.82}>
+        <RoyalBed woodMap={woodMap} />
       </group>
       {/* Room 5/6 side tables + chairs so no room reads empty */}
       {deskScenes[2] && (
@@ -2402,33 +2595,9 @@ function Hall({ mobile }: { mobile: boolean }) {
         </group>
       )}
       <SeatedMan />
-      {/* Room 7 bed (before the moon window): royal bed along the
-          left wall, shown from the side, then the window/moon */}
+      {/* Room 7 royal bed before the moon window */}
       <group position={[-10.5, 0, -198]} rotation={[0, Math.PI/2, 0]}>
-        <mesh rotation={[-Math.PI/2,0,0]} position={[0,0.12,0]} receiveShadow>
-          <planeGeometry args={[8.4,11.4]} /><meshStandardMaterial color="#4a2e35" roughness={1} />
-        </mesh>
-        <mesh position={[0,0.5,0]} castShadow receiveShadow>
-          <boxGeometry args={[6.0,0.8,9.2]} /><meshStandardMaterial map={woodMap ?? undefined} color="#5d3d22" roughness={0.85} />
-        </mesh>
-        <mesh position={[0,1.12,0.3]} castShadow>
-          <boxGeometry args={[5.6,0.5,8.4]} /><meshStandardMaterial color="#e8ddc8" roughness={1} />
-        </mesh>
-        <mesh position={[0,1.28,-1.2]} castShadow>
-          <boxGeometry args={[5.65,0.34,5.6]} /><meshStandardMaterial color="#9c3a30" roughness={1} />
-        </mesh>
-        <mesh position={[0,1.5,3.35]}>
-          <boxGeometry args={[4.6,0.38,1.6]} /><meshStandardMaterial color="#f6efdd" roughness={1} />
-        </mesh>
-        <mesh position={[0,2.7,4.65]} castShadow>
-          <boxGeometry args={[6.0,4.6,0.32]} /><meshStandardMaterial map={woodMap ?? undefined} color="#4c3018" roughness={0.85} />
-        </mesh>
-        {[[-2.85,4.65],[2.85,4.65],[-2.85,-4.5],[2.85,-4.5]].map(([px,pz],pi)=>(
-          <group key={pi} position={[px,0,pz]}>
-            <mesh position={[0,2.5,0]} castShadow><cylinderGeometry args={[0.17,0.2,5.0,10]} /><meshStandardMaterial color="#4c3018" roughness={0.8} /></mesh>
-            <mesh position={[0,5.15,0]}><sphereGeometry args={[0.3,12,10]} /><meshStandardMaterial color="#c9973f" roughness={0.35} metalness={0.7} /></mesh>
-          </group>
-        ))}
+        <RoyalBed woodMap={woodMap} />
       </group>
       {/* Room 6 contact: big contact panel on the back wall */}
       <group position={[0, 5.9, -185.55]}>
@@ -3160,7 +3329,7 @@ function Walker() {
     }
     return { scene, mats, mixer, actions, scale, minY: 0 };
   }, [gltf]);
-  const ctl = useRef({ yaw: Math.PI, prevP: 0, walkPhase: 0, mouseX: 0, keys: new Set<string>(), ox: 0, oz: 0, dir: 1 });
+  const ctl = useRef({ yaw: Math.PI, prevP: 0, walkPhase: 0, mouseX: 0, keys: new Set<string>(), ox: 0, vx: 0, dir: 1, prevX: 0, prevZ: 1, speedSm: 0 });
   useEffect(() => {
     const onMouse = (e: MouseEvent) => { ctl.current.mouseX = (e.clientX / Math.max(window.innerWidth,1)) * 2 - 1; };
     const onTouch = (e: TouchEvent) => { if (e.touches[0]) ctl.current.mouseX = (e.touches[0].clientX / Math.max(window.innerWidth,1)) * 2 - 1; };
@@ -3178,42 +3347,59 @@ function Walker() {
     root.current.visible = p < 0.202;
     if (!root.current.visible) { ctl.current.prevP = p; return; }
     const c = ctl.current;
-    // keyboard/WASD: move within the road bounds only
-    const spd = 5.2 * Math.min(delta, 0.05);
-    let kx = 0, kz = 0;
-    if (c.keys.has("arrowleft") || c.keys.has("a")) kx -= spd;
-    if (c.keys.has("arrowright") || c.keys.has("d")) kx += spd;
-    if (c.keys.has("arrowup") || c.keys.has("w")) kz -= spd;
-    if (c.keys.has("arrowdown") || c.keys.has("s")) kz += spd;
-    c.ox = THREE.MathUtils.clamp(c.ox + kx, -2.3, 2.3); // road width bound
-    c.oz = THREE.MathUtils.clamp(c.oz + kz, -7, 7);
+    const dt = Math.min(delta, 0.05);
+    /* Genuine walking: ←/→ strafe with acceleration + ease-out, and he
+       turns toward the strafe side before stepping. ↑/↓ don't offset
+       him locally any more — they drive the journey scroll itself
+       (Experience drive loop), so holding ↑ walks him AND the camera
+       continuously into the palace, ↓ turns him around and walks back. */
+    const strafe = (c.keys.has("arrowright") || c.keys.has("d") ? 1 : 0)
+      - (c.keys.has("arrowleft") || c.keys.has("a") ? 1 : 0);
+    const targetVx = strafe * 3.4;
+    c.vx += (targetVx - c.vx) * (1 - Math.exp(-(strafe !== 0 ? 5 : 7) * dt));
+    if (Math.abs(c.vx) < 0.01 && strafe === 0) c.vx = 0;
+    c.ox = THREE.MathUtils.clamp(c.ox + c.vx * dt, -2.3, 2.3); // road width bound
+    if (Math.abs(c.ox) >= 2.3) c.vx = 0;
     let i = 0;
     while (i < WALK_KEYS.length - 2 && p > WALK_KEYS[i + 1][0]) i++;
     const [p0, z0] = WALK_KEYS[i];
     const [p1, z1] = WALK_KEYS[i + 1];
     const t = THREE.MathUtils.clamp((p - p0) / (p1 - p0), 0, 1);
-    // CENTRE of the road (x=0) + keyboard offset, clamped to road
-    const z = THREE.MathUtils.clamp(THREE.MathUtils.lerp(z0, z1, t) + c.oz, -34.6, 8);
+    const z = THREE.MathUtils.clamp(THREE.MathUtils.lerp(z0, z1, t), -34.6, 8);
     root.current.position.set(c.ox, 0.12, z);
-    // scroll direction: forward = face the palace, back = turn around
+    // actual ground speed from real displacement — legs match the ground
+    const groundDist = Math.hypot(c.ox - c.prevX, z - c.prevZ);
+    c.prevX = c.ox; c.prevZ = z;
+    const groundSpeed = dt > 0 ? groundDist / dt : 0;
+    c.speedSm += (groundSpeed - c.speedSm) * (1 - Math.exp(-8 * dt));
+    // direction: forward = face palace, back = turn and walk to camera
     const dp = p - c.prevP; c.prevP = p;
-    if (dp > 0.00004) c.dir = 1; else if (dp < -0.00004) c.dir = -1;
-    if (kz < 0) c.dir = 1; else if (kz > 0) c.dir = -1;
+    const keyFwd = c.keys.has("arrowup") || c.keys.has("w");
+    const keyBack = c.keys.has("arrowdown") || c.keys.has("s");
+    if (keyFwd) c.dir = 1;
+    else if (keyBack) c.dir = -1;
+    else if (dp > 0.00004) c.dir = 1;
+    else if (dp < -0.00004) c.dir = -1;
     const baseYaw = c.dir > 0 ? Math.PI : 0;
-    // mouse side turns/looks him that way; smooth turning
-    const targetYaw = baseYaw + (c.dir > 0 ? -c.mouseX : c.mouseX) * 0.65 + (kx !== 0 ? Math.sign(kx) * -0.5 : 0);
+    // strafe turns him toward that side; mouse gives a look offset
+    const targetYaw = baseYaw
+      + (strafe !== 0 ? -strafe * (c.dir > 0 ? 1 : -1) * 0.85 : (c.dir > 0 ? -c.mouseX : c.mouseX) * 0.45);
     let dy = targetYaw - c.yaw;
     while (dy > Math.PI) dy -= Math.PI * 2;
     while (dy < -Math.PI) dy += Math.PI * 2;
-    c.yaw += dy * (1 - Math.exp(-6 * Math.min(delta, 0.05)));
+    // turn first: turning speed capped like a real person pivoting
+    const maxTurn = 3.6 * dt;
+    c.yaw += THREE.MathUtils.clamp(dy * (1 - Math.exp(-7 * dt)), -maxTurn, maxTurn);
     root.current.rotation.y = c.yaw;
     const { actions, mixer, mats } = setup;
     const doorW = smooth01((p - 0.175) / 0.012) * (c.dir > 0 ? 1 : 0);
-    // walk cycle driven by scroll + keys, visibly stepping
-    c.walkPhase += Math.abs(dp) * 260 + (kx !== 0 || kz !== 0 ? Math.min(delta,0.05) * 2.4 : 0);
+    /* Walk cycle synced to ground distance: one full clip cycle per
+       ~2.6 world units travelled, blended with idle when standing. */
+    const walkW = THREE.MathUtils.clamp(c.speedSm / 2.2, 0, 1) * (1 - doorW);
     if (actions.walk) {
-      actions.walk.setEffectiveWeight(1 - doorW);
       const d = actions.walk.getClip().duration;
+      c.walkPhase += (groundDist / 2.6) * d;
+      actions.walk.setEffectiveWeight(Math.max(walkW, doorW > 0 ? 0 : 0));
       actions.walk.time = c.walkPhase % d;
     }
     if (actions.open_door) {
@@ -3222,7 +3408,10 @@ function Walker() {
       actions.open_door.time =
         THREE.MathUtils.clamp((p - 0.175) / 0.027, 0, 1) * d * 0.92;
     }
-    if (actions.idle) actions.idle.setEffectiveWeight(0);
+    if (actions.idle) {
+      actions.idle.setEffectiveWeight(Math.max(0, 1 - walkW - doorW));
+      actions.idle.time = (performance.now() / 1000) % actions.idle.getClip().duration;
+    }
     mixer.update(0);
     const fade = 1 - smooth01((p - 0.195) / 0.007);
     for (const m of mats) m.opacity = fade;
