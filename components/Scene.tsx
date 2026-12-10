@@ -93,7 +93,8 @@ const SKY: [number, string, number][] = [
   // [progress, sky/fog colour, environment intensity]
   [0.0, "#b9cdd8", 0.55],
   [0.2, "#c3cfd2", 0.5],
-  [0.37, "#4a3a2c", 0.22],
+  [0.29, "#9a7350", 0.34], // warm glow spilling from the hall entrance
+  [0.37, "#5a4632", 0.24],
   [0.58, "#33291f", 0.18],
   [0.66, "#10182e", 0.09],
   [0.72, "#070d1a", 0.05],
@@ -965,8 +966,8 @@ function Hall({ mobile }: { mobile: boolean }) {
     }
     woodMap.colorSpace = THREE.SRGBColorSpace;
   }, [woodMap, woodNormal]);
-  /* Real historic pillars (CC Attribution by PionX) as hall columns. */
-  const pillar = useSafeGLTF("/models/historic-pillar.glb");
+  /* Historic pillars removed: at every hall camera stop they read as
+     cropped slabs at the frame edges (portrait + desktop). */
   /* Hall desk + chair: Old table by EricKos + Mosswood chair by
      iGauravRajput (CC BY 4.0), optimised 2.95MB->69KB, 5.28MB->355KB */
   const deskModel = useSafeGLTF("/models/old-table.glb");
@@ -1002,50 +1003,59 @@ function Hall({ mobile }: { mobile: boolean }) {
     [chairModel]
   );
   const lantern = useSafeGLTF("/models/metal-lantern.glb");
-  const columns = [-13.9, 13.9];
   const rows = [-62, -72, -82, -92];
-  const pillarClones = useMemo(
-    () =>
-      !pillar
-        ? []
-        : columns.flatMap((x) =>
-        rows.map((z) => {
-          const clone = pillar.scene.clone(true);
-          clone.traverse((o) => {
-            if ((o as THREE.Mesh).isMesh) {
-              o.castShadow = true;
-              o.receiveShadow = true;
-            }
-          });
-          return { x, z, clone };
-        })
-      ),
-    [pillar]
-  );
   const lanternRefs = useRef<(THREE.Group | null)[]>([]);
   const lanternClones = useMemo(
     () =>
-      [-62, -72, -82, -92].map((z, i) => {
+      [-64, -74, -84, -94].map((z, i) => {
         if (!lantern) return { z, x: 0, clone: null };
         const clone = lantern.scene.clone(true);
         clone.traverse((o) => {
           if ((o as THREE.Mesh).isMesh) {
-            const mat = (o as THREE.Mesh).material as THREE.MeshStandardMaterial;
-            if (mat && "emissive" in mat) {
+            const src = (o as THREE.Mesh).material as THREE.MeshStandardMaterial;
+            if (src && "emissive" in src) {
+              const mat = src.clone();
               mat.emissive = new THREE.Color("#ff9a3c");
-              mat.emissiveIntensity = 0.14;
+              mat.emissiveIntensity = 0.55;
+              (o as THREE.Mesh).material = mat;
             }
           }
         });
-        return { z, x: i % 2 ? 5.6 : -5.6, clone };
+        return { z, x: i % 2 ? 7.4 : -7.4, clone };
       }),
     [lantern]
   );
+  const glowTex = useMemo(() => {
+    const c = document.createElement("canvas");
+    c.width = c.height = 128;
+    const ctx = c.getContext("2d")!;
+    const g = ctx.createRadialGradient(64, 64, 4, 64, 64, 64);
+    g.addColorStop(0, "rgba(255,205,140,0.95)");
+    g.addColorStop(0.4, "rgba(255,165,85,0.4)");
+    g.addColorStop(1, "rgba(255,140,70,0)");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 128, 128);
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  }, []);
+  const entranceLights = useRef<(THREE.PointLight | null)[]>([]);
+  const archMats = useRef<(THREE.MeshBasicMaterial | null)[]>([]);
+  const hallAmbient = useRef<THREE.AmbientLight>(null!);
   useFrame((state) => {
+    // warm entrance fade-in: light spills out of the arch as the camera
+    // approaches, so the entrance never reads as a black tunnel
+    const p = scrollStore.progress;
+    const warm = THREE.MathUtils.clamp((p - 0.2) / 0.12, 0, 1);
+    entranceLights.current.forEach((l, i) => {
+      if (l) l.intensity = warm * (i === 0 ? 260 : 170);
+    });
+    archMats.current.forEach((m) => { if (m) m.opacity = warm * 0.95; });
+    if (hallAmbient.current) hallAmbient.current.intensity = 0.32 + warm * 0.25;
     // hide the hall (brown exterior block) from hero/outside views;
     // reveal as the camera flies through the church toward it
     if (hallGroup.current)
-      hallGroup.current.visible = scrollStore.progress > 0.29 && scrollStore.progress < 0.64;
+      hallGroup.current.visible = scrollStore.progress > 0.24 && scrollStore.progress < 0.64;
     const t = state.clock.elapsedTime;
     lanternRefs.current.forEach((g, i) => {
       if (!g) return;
@@ -1058,7 +1068,7 @@ function Hall({ mobile }: { mobile: boolean }) {
       {/* warm interior fill so the hall never reads near-black */}
       <pointLight position={[0, 8.5, -68]} intensity={150} distance={55} decay={1.8} color="#ffd2a0" />
       <pointLight position={[0, 8.5, -94]} intensity={150} distance={55} decay={1.8} color="#ffd2a0" />
-      <ambientLight intensity={0.32} color="#ffe3c2" />
+      <ambientLight ref={hallAmbient} intensity={0.32} color="#ffe3c2" />
       {/* wooden floor — real plank texture */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.03, -80]} receiveShadow>
         <planeGeometry args={[34, 50]} />
@@ -1095,20 +1105,20 @@ function Hall({ mobile }: { mobile: boolean }) {
         <boxGeometry args={[8, 3.2, 0.6]} />
         <meshStandardMaterial color="#8a6f4e" roughness={1} />
       </mesh>
-      {/* historic stone pillars (real model, 5.86 m tall → scaled to hall) */}
-      {pillarClones.map((p, i) => (
-        <group key={i} position={[p.x, 0, p.z]}>
-          <mesh position={[0, 0.3, 0]} receiveShadow>
-            <boxGeometry args={[2.6, 0.6, 2.6]} />
-            <meshStandardMaterial color="#5d4c38" roughness={1} />
-          </mesh>
-          <primitive
-            object={p.clone}
-            position={[0, 0.55, 0]}
-            scale={[0.88, 1.8, 0.88]}
-          />
-        </group>
+      {/* entrance glow: warm light inside + just outside the arch,
+          faded in on approach (see useFrame) */}
+      <pointLight ref={(el) => { entranceLights.current[0] = el; }} position={[0, 6.5, -60]} intensity={0} distance={46} decay={1.7} color="#ffb45e" />
+      <pointLight ref={(el) => { entranceLights.current[1] = el; }} position={[0, 6, -47]} intensity={0} distance={34} decay={1.8} color="#ffc98a" />
+      {[-4.05, 4.05].map((x, i) => (
+        <mesh key={x} position={[x, 4.4, -54.6]}>
+          <boxGeometry args={[0.18, 8.8, 0.18]} />
+          <meshBasicMaterial ref={(el) => { archMats.current[i] = el; }} color="#ffb45e" transparent opacity={0} toneMapped={false} fog={false} />
+        </mesh>
       ))}
+      <mesh position={[0, 8.85, -54.6]}>
+        <boxGeometry args={[8.3, 0.18, 0.18]} />
+        <meshBasicMaterial ref={(el) => { archMats.current[2] = el; }} color="#ffb45e" transparent opacity={0} toneMapped={false} fog={false} />
+      </mesh>
       {/* roof beams (open roof for the night-sky rise) */}
       {rows.map((z) => (
         <mesh key={z} position={[0, 11.6, z]}>
@@ -1126,23 +1136,24 @@ function Hall({ mobile }: { mobile: boolean }) {
             lanternRefs.current[i] = el;
           }}
         >
-          <mesh position={[0, -0.85, 0]}>
-            <cylinderGeometry args={[0.035, 0.035, 1.7, 6]} />
+          <mesh position={[0, -1.15, 0]}>
+            <cylinderGeometry args={[0.035, 0.035, 2.3, 6]} />
             <meshStandardMaterial color="#2c2118" roughness={0.8} metalness={0.4} />
           </mesh>
-          {l.clone && <primitive object={l.clone} position={[0, -2.55, 0]} scale={0.72} />}
-          <mesh position={[0, -2.55, 0]}>
-            <sphereGeometry args={[0.22, 18, 14]} />
-            <meshStandardMaterial
-              color="#ffd9a0"
-              emissive="#ffb45e"
-              emissiveIntensity={3.6}
-            />
+          {l.clone && <primitive object={l.clone} position={[0, -3.1, 0]} scale={0.72} />}
+          {/* unlit-looking before: bulb was small standard material hidden
+              inside the cage. Basic material + halo reads as lit. */}
+          <mesh position={[0, -3.1, 0]}>
+            <sphereGeometry args={[0.34, 18, 14]} />
+            <meshBasicMaterial color="#ffd28a" toneMapped={false} fog={false} />
           </mesh>
+          <sprite position={[0, -3.1, 0]} scale={[2.7, 2.7, 1]}>
+            <spriteMaterial map={glowTex} transparent opacity={0.6} depthWrite={false} fog={false} />
+          </sprite>
           {(i === 1 || i === 3) && (
             <pointLight
-              position={[0, -2.6, 0]}
-              intensity={115}
+              position={[0, -3.15, 0]}
+              intensity={130}
               distance={42}
               decay={1.9}
               color="#ffc27d"
@@ -1344,7 +1355,6 @@ function NightSky({ mobile }: { mobile: boolean }) {
 /* ------------------------------------------------------------------ */
 function Clouds({ mobile }: { mobile: boolean }) {
   const group = useRef<THREE.Group>(null!);
-  const seaMat = useRef<THREE.MeshBasicMaterial>(null!);
   const skyMat = useRef<THREE.ShaderMaterial>(null!);
   const sunRef = useRef<THREE.Group>(null!);
   /* User's stylized Ghibli clouds (CC BY 4.0 by lavakongen),
@@ -1447,16 +1457,15 @@ function Clouds({ mobile }: { mobile: boolean }) {
   const rootRef = useRef<THREE.Group>(null!);
   useFrame((state) => {
     if (rootRef.current)
-      rootRef.current.visible = scrollStore.progress > 0.74;
+      rootRef.current.visible = scrollStore.progress > 0.805; // keep orange clouds/sea out of the guestbook
     group.current.position.x = Math.sin(state.clock.elapsedTime * 0.03) * 2.4;
     const p = scrollStore.progress;
-    const sunset = THREE.MathUtils.clamp((p - 0.76) / 0.14, 0, 1);
-    if (seaMat.current) seaMat.current.opacity = sunset * 0.92;
+    const sunset = THREE.MathUtils.clamp((p - 0.8) / 0.12, 0, 1);
     if (skyMat.current) skyMat.current.uniforms.uOpacity.value = sunset * 0.35;
     for (const m of sunsetMats.current) m.opacity = sunset;
     if (sunRef.current) {
       sunRef.current.rotation.y = state.clock.elapsedTime * 0.05;
-      const sc = 0.9 + sunset * 0.25;
+      const sc = 0.72 + sunset * 0.14;
       sunRef.current.scale.setScalar(sc);
     }
   });
@@ -1487,28 +1496,16 @@ function Clouds({ mobile }: { mobile: boolean }) {
         />
       </mesh>
       {/* pink sunset skybox (radius 250, lifted so beach sits below horizon) */}
-      {sunsetScene && <primitive object={sunsetScene} position={[0, 55, -190]} scale={0.92} />}
+      {sunsetScene && <primitive object={sunsetScene} position={[0, 82, -190]} scale={0.92} />}
       {/* single glowing fireball sun + halo */}
-      <group position={[16, 31, -242]}>
-        <sprite scale={[50, 50, 1]}>
+      <group position={[9, 23, -242]}>
+        <sprite scale={[32, 32, 1]}>
           <spriteMaterial map={glowTex} transparent depthWrite={false} fog={false} />
         </sprite>
         <group ref={sunRef}>
-          {sunScene && <primitive object={sunScene} scale={1.25} />}
+          {sunScene && <primitive object={sunScene} scale={0.82} />}
         </group>
       </group>
-      {/* cloud-sea plane covering the green ground strip at finale */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -2.2, -195]}>
-        <planeGeometry args={[340, 170]} />
-        <meshBasicMaterial
-          ref={seaMat}
-          color="#f4b183"
-          transparent
-          opacity={0}
-          depthWrite={false}
-          fog={false}
-        />
-      </mesh>
       <group ref={group}>
         {puffs.map((p, i) => (
           <group key={i} position={[p.x, p.y, p.z]} rotation={[0, p.rot, 0]} scale={p.scale}>

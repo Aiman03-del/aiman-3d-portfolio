@@ -84,7 +84,6 @@ export function SiteFooter() {
           , CC Attribution
         </span>
         <span>“Tileable Stylized Wooden Floor Texture” by JennyB, CC Attribution</span>
-        <span>“Historic Pillar” by PionX, CC Attribution</span>
         <span>“Metal hanging lantern” by Qwert Models, CC Attribution</span>
         <span>“Stylized clouds” by lavakongen, CC BY 4.0</span>
         <span>“Fireball | energy sphere” by DaBoRi, CC Attribution</span>

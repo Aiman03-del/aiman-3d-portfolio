@@ -483,8 +483,7 @@ export default function Experience() {
           © 2026 Aiman Uddin Siam. Built in Bangladesh. · “Small church” by
           mthirshath, “Low Poly Black Castle” by Bl4ckGh0st, “Starry night
           sky” by Aliaksandr.melas — CC Attribution · “Simple grass chunks” by 3dhdscan, “Tileable
-          Stylized Wooden Floor Texture” by JennyB, “Historic Pillar” by
-          PionX, “Metal hanging lantern” by Qwert Models, “Stylized clouds” by lavakongen, “Fireball” by DaBoRi, “Pink Beach Skybox” by skybox3dArchitect, “Free Rock Assets Pack” by JonhGillessen, “Low
+          Stylized Wooden Floor Texture” by JennyB, “Metal hanging lantern” by Qwert Models, “Stylized clouds” by lavakongen, “Fireball” by DaBoRi, “Pink Beach Skybox” by skybox3dArchitect, “Free Rock Assets Pack” by JonhGillessen, “Low
           Poly Airliner” by Mauro3D, “Sakura Tree 01” by Jogoss, “Pine Tree” by Wersaus33, “Generic grass” by Aartee, “Grass” by Cosmic_dust, “Flower” by alexerhart, “Flowering Plant” by yanix, “Coconut Palm” by iGauravRajput, “Street Lamp” by kotelev, “Old table” by EricKos, “Mosswood chair” by iGauravRajput, “Victorian Bookshelf” by Jonnie, “moon” by Waiz — CC
           Attribution · “Birds” by Zacxophone, Sketchfab Standard · “Wooden Park Bench” by TheMadraver, CC Attribution · “Slate Stepping Stones” by Oyugi Mark, CC BY 4.0 · Poster images via TMDB, © respective owners; not endorsed or certified by TMDB
         </p>
