@@ -40,6 +40,7 @@ const REMOVED = new Set([
   "public/posters/queen-of-tears.webp",
   "public/posters/peaky-blinders.webp",
   "public/posters/the-office.webp",
+  "public/models/sunset-skybox.glb", // pink sky removed, replaced by Barcelona morning pano
 ]);
 for (const p of REMOVED) if (existsSync(p)) unlinkSync(p);
 

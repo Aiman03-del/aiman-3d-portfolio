@@ -151,22 +151,36 @@ function WorkWall({ interactive, scrollIndex }: { interactive: boolean; scrollIn
 }
 
 function SoundToggle() {
-  const [on, setOn] = useState(false);
+  // Default ON; browsers block audio before interaction, so the
+  // engine starts on the visitor's first touch/click/key/scroll.
+  const [on, setOn] = useState(true);
   useEffect(() => {
     if (!on) return;
+    const start = () => { ambient.start(); ambient.setProgress(scrollStore.progress); };
+    start();
+    const events = ["pointerdown", "keydown", "wheel", "touchstart"] as const;
+    events.forEach((ev) => window.addEventListener(ev, start, { passive: true }));
     const id = setInterval(() => ambient.setProgress(scrollStore.progress), 120);
-    return () => clearInterval(id);
+    return () => {
+      events.forEach((ev) => window.removeEventListener(ev, start));
+      clearInterval(id);
+    };
   }, [on]);
   return (
     <button
       className="sound-toggle"
       aria-pressed={on}
+      aria-label={on ? "Sound on, tap to mute" : "Sound off, tap to unmute"}
+      title={on ? "Sound on" : "Sound off"}
       onClick={() => {
         if (on) { ambient.stop(); setOn(false); }
         else { ambient.start(); ambient.setProgress(scrollStore.progress); setOn(true); }
       }}
     >
-      {on ? "Sound on" : "Sound off"}
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" stroke="none" />
+        {on ? (<><path d="M15.5 8.5a5 5 0 0 1 0 7" /><path d="M18.4 5.6a9 9 0 0 1 0 12.8" /></>) : (<><line x1="16" y1="9" x2="22" y2="15" /><line x1="22" y1="9" x2="16" y2="15" /></>)}
+      </svg>
     </button>
   );
 }
@@ -348,13 +362,12 @@ export default function Experience() {
         },
       });
 
+      // Each overlay fades in, holds, and is FULLY gone before the
+      // next stage starts — no two overlays ever overlap on screen.
       const show = (sel: string, at: number, until: number) => {
-        tl.fromTo(
-          sel,
-          { autoAlpha: 0, y: 46 },
-          { autoAlpha: 1, y: 0, duration: 3.2 },
-          at
-        ).to(sel, { autoAlpha: 0, y: -40, duration: 3 }, until);
+        const fade = Math.min(1.6, (until - at) / 3);
+        tl.fromTo(sel, { autoAlpha: 0, y: 46 }, { autoAlpha: 1, y: 0, duration: fade }, at)
+          .to(sel, { autoAlpha: 0, y: -40, duration: fade }, until - fade);
       };
 
       // hero starts visible, fades as the camera moves in
@@ -368,12 +381,12 @@ export default function Experience() {
       show(".ov-hall", 20.5, 25);
       show(".ov-work", 26.5, 35.8);
       show(".ov-favourites", 38, 46.8);
-      show(".ov-office", 48.5, 49.5);
-      show(".ov-history", 56, 56.5);
-      show(".ov-services", 64.5, 64.8);
-      show(".ov-contact", 71.5, 72.2);
-      show(".ov-stars", 79.5, 79.6);
-      show(".ov-next", 88, 92);
+      show(".ov-office", 48.5, 50.6);
+      show(".ov-history", 56, 59.5);
+      show(".ov-services", 64.5, 67.5);
+      show(".ov-contact", 71.5, 73.6);
+      show(".ov-stars", 83.5, 88);
+      show(".ov-next", 89.5, 92.5);
       tl.fromTo(
         ".ov-finale",
         { autoAlpha: 0, y: 46 },
@@ -437,7 +450,6 @@ export default function Experience() {
 
       {/* Hero */}
       <section className="overlay hero-overlay ov-hero">
-        <h1 className="hero-name serif">Aiman Uddin Siam</h1>
         <p className="hero-tag">
           Web developer in Chattogram, Bangladesh — I build fast, modern
           websites for businesses.
@@ -446,6 +458,7 @@ export default function Experience() {
           Scroll
           <i />
         </div>
+        <div className="controls-hint">Scroll to walk · ← ↑ ↓ → / WASD move him · mouse turns him</div>
       </section>
 
       {/* What I do */}
@@ -617,7 +630,7 @@ export default function Experience() {
                     ["The Palace", "Bearded Man — Agor_2012 (CC BY 4.0) · Low Poly Black Castle — Bl4ckGh0st (CC BY 4.0) · Slate Stepping Stones — Oyugi Mark (CC BY 4.0) · Street Lamp — kotelev · Wooden Park Bench — TheMadraver · Ambient sound synthesized in-browser"],
                     ["Nature", "Sakura tree — TatianaDevos (CC BY-NC-ND 4.0) · Pine Tree — Wersaus33 · Coconut Palm — iGauravRajput · Generic grass — Aartee · Grass — Cosmic_dust · Simple grass chunks — 3dhdscan · Flower — alexerhart · Flowering Plant — yanix · Free Rock Assets Pack — JonhGillessen"],
                     ["The Hall", "Wooden Floor Texture — JennyB · Metal hanging lantern — Qwert Models · Old table — EricKos · Mosswood chair — iGauravRajput · Victorian Bookshelf — Jonnie"],
-                    ["Sky & Flight", "Starry night sky — Aliaksandr.melas · moon — Waiz · Stylized clouds — lavakongen · Pink Beach Skybox — skybox3dArchitect · Low Poly Airliner — Mauro3D · Birds — Zacxophone (Sketchfab Standard)"],
+                    ["Sky & Flight", "Starry night sky — Aliaksandr.melas · moon — Waiz · Stylized clouds — lavakongen · Sky Pano - Barcelona Rooftops — MozillaHubs (CC BY-NC-SA 4.0) · Low Poly Airliner — Mauro3D · Birds — Zacxophone (Sketchfab Standard)"],
                   ] as [string, string][]).map(([group, items]) => (
                     <span className="credits-chunk" key={group}>
                       <span className="credits-group-label">{group}</span>

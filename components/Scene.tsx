@@ -121,8 +121,8 @@ const SKY: [number, string, number][] = [
   [0.7, "#33291f", 0.18],
   [0.79, "#10182e", 0.09],
   [0.83, "#070d1a", 0.05],
-  [0.9, "#e8a37c", 0.32],
-  [1.0, "#f2b183", 0.38],
+  [0.9, "#cfe3ee", 0.4],
+  [1.0, "#dcecf4", 0.45],
 ];
 
 function sampleKeys(p: number, outPos: THREE.Vector3, outTgt: THREE.Vector3) {
@@ -206,16 +206,26 @@ const HISTORY_SPOTS: {
 type ItemStop = { cam: [number, number, number]; tgt: [number, number, number] };
 const OFFICE_STOPS: ItemStop[] = [
   { cam: [0.1, 5.6, -100.5], tgt: [0.1, 5.9, -113.55] }, // portrait + name wall, straight-on
-  { cam: [6, 4.4, -95.5], tgt: [6, 2.4, -104] }, // desk + chairs
-  { cam: [-4.2, 4.8, -99], tgt: [-10.5, 2.0, -103.5] }, // rest corner / bed
+  { cam: [6, 4.6, -95.8], tgt: [6, 2.2, -104] }, // desk + chairs facing it
+  { cam: [-4.2, 4.8, -99], tgt: [-10.5, 2.0, -103.5] }, // rest corner, around the side
   { cam: [7.5, 5.2, -102], tgt: [15.3, 4.6, -102] }, // bookshelf, right wall
 ];
-const SERVICE_STOPS: ItemStop[] = [-1.5, 5, 11.5].map((x) => ({
-  cam: [x, 5.6, -148.5] as [number, number, number],
-  tgt: [x, 5.9, -161.55] as [number, number, number],
-}));
-const CONTACT_STOP: ItemStop = { cam: [0, 5.6, -172.5], tgt: [0, 5.9, -185.55] };
-const GUESTBOOK_STOP: ItemStop = { cam: [0, 5.8, -196], tgt: [0, 6.4, -210] };
+/* Services: three boards on THREE walls (left, back, right); the
+   front/door wall (z=-138, entry door x=10) stays empty. */
+const SERVICE_SPOTS: { pos:[number,number,number]; rotY:number; cam:[number,number,number]; tgt:[number,number,number] }[] = [
+  { pos: [-15.55, 5.9, -150], rotY: Math.PI/2, cam: [-1.2, 5.4, -150], tgt: [-15.55, 5.85, -150] }, // left
+  { pos: [2, 5.9, -161.55], rotY: 0, cam: [2, 5.4, -150], tgt: [2, 5.85, -161.55] }, // back (clear of exit door x=-10)
+  { pos: [15.55, 5.9, -150], rotY: -Math.PI/2, cam: [1.2, 5.4, -150], tgt: [15.55, 5.85, -150] }, // right
+];
+const SERVICE_STOPS: ItemStop[] = SERVICE_SPOTS.map((sp)=>({cam:sp.cam,tgt:sp.tgt}));
+const CONTACT_STOPS: ItemStop[] = [
+  { cam: [0, 5.4, -165.5], tgt: [0, 2.7, -177] }, // desk + seated working character
+  { cam: [0, 5.6, -172.5], tgt: [0, 5.9, -185.55] }, // Let's Talk board
+];
+const GUESTBOOK_STOPS: ItemStop[] = [
+  { cam: [-1.5, 4.6, -198], tgt: [-9.5, 1.8, -198] }, // bed from the side
+  { cam: [0, 5.8, -196], tgt: [0, 6.4, -210] }, // then moon / window
+];
 const PROJECT_WALL_X = -15.55;
 /* Every palace door: wall z, centre x, and the scroll progress at
    which the camera crosses it. Panels swing open just before that. */
@@ -1326,8 +1336,14 @@ function DoorPanels({
             <boxGeometry args={[dw - 0.7, 2.6, 0.05]} />
             <meshStandardMaterial color="#66432a" roughness={0.95} />
           </mesh>
-          <mesh position={[-side * (dw - 0.42), 3.7, 0.22]} rotation={[0, 0, 0]}>
-            <torusGeometry args={[0.21, 0.035, 8, 20]} />
+          {[1.1, 2.6, 4.1, 5.6, 6.7].map((sy) => (
+            <mesh key={sy} position={[-side * (dw / 2), sy, 0.12]}>
+              <boxGeometry args={[dw - 0.25, 0.14, 0.04]} />
+              <meshStandardMaterial color="#1c1410" roughness={0.5} metalness={0.7} />
+            </mesh>
+          ))}
+          <mesh position={[-side * (dw - 0.42), 3.7, 0.24]} rotation={[0, 0, 0]}>
+            <torusGeometry args={[0.3, 0.045, 8, 24]} />
             <meshStandardMaterial color="#241a10" roughness={0.55} metalness={0.65} />
           </mesh>
         </group>
@@ -1358,6 +1374,20 @@ function EntranceFacade() {
         ctx.fillRect(x + 3, row * bh + 3, w - 6, bh - 6);
         ctx.fillStyle = "rgba(255,240,215,0.10)";
         ctx.fillRect(x + 3, row * bh + 3, w - 6, 7);
+        ctx.fillStyle = "rgba(0,0,0,0.28)";
+        ctx.fillRect(x + 3, row * bh + bh - 11, w - 6, 8);
+        // weathered speckle + pitting so blocks read as real stone
+        for (let k = 0; k < 90; k++) {
+          const sx = x + 5 + rand() * (w - 12), sy = row * bh + 5 + rand() * (bh - 12);
+          ctx.fillStyle = rand() > 0.5 ? "rgba(255,246,230,0.13)" : "rgba(0,0,0,0.22)";
+          ctx.fillRect(sx, sy, 1 + rand() * 2.4, 1 + rand() * 2.4);
+        }
+        if (rand() > 0.72) { // hairline crack
+          ctx.strokeStyle = "rgba(10,8,12,0.5)"; ctx.lineWidth = 1.2; ctx.beginPath();
+          let cx = x + 12 + rand() * (w - 24), cy = row * bh + 6; ctx.moveTo(cx, cy);
+          for (let k = 0; k < 4; k++) { cx += (rand() - 0.5) * 16; cy += bh / 4.5; ctx.lineTo(cx, cy); }
+          ctx.stroke();
+        }
         x += w;
       }
     }
@@ -1378,26 +1408,20 @@ function EntranceFacade() {
     const shape = new THREE.Shape();
     shape.moveTo(-17, 0); shape.lineTo(17, 0);
     shape.lineTo(17, 13.5); shape.lineTo(-17, 13.5); shape.closePath();
+    // SQUARE rectangular main doorway (owner's screenshot): flat
+    // lintel top, straight sides — the pointed arch is a separate
+    // window above the door, not the door shape.
     const hole = new THREE.Path();
-    hole.moveTo(-3.1, 0); hole.lineTo(-3.1, 5.6);
-    hole.quadraticCurveTo(-3.1, 8.2, 0, 9.4);
-    hole.quadraticCurveTo(3.1, 8.2, 3.1, 5.6);
-    hole.lineTo(3.1, 0); hole.closePath();
+    hole.moveTo(-3.1, 0); hole.lineTo(-3.1, 7.4);
+    hole.lineTo(3.1, 7.4); hole.lineTo(3.1, 0); hole.closePath();
     shape.holes.push(hole);
     return new THREE.ExtrudeGeometry(shape, { depth: 0.9, bevelEnabled: false });
   }, []);
   const archTrimGeo = useMemo(() => {
-    const pts: THREE.Vector3[] = [];
-    pts.push(new THREE.Vector3(-3.35, 0, 0), new THREE.Vector3(-3.35, 5.6, 0));
-    for (let i = 1; i <= 8; i++) {
-      const t = i / 8;
-      pts.push(new THREE.Vector3(-3.35 * (1 - t) * (1 - t), 5.6 * (1 - t) * (1 - t) + 8.45 * 2 * (1 - t) * t + 9.65 * t * t, 0));
-    }
-    for (let i = 1; i <= 8; i++) {
-      const t = i / 8;
-      pts.push(new THREE.Vector3(3.35 * t * t, 9.65 * (1 - t) * (1 - t) + 8.45 * 2 * (1 - t) * t + 5.6 * t * t, 0));
-    }
-    pts.push(new THREE.Vector3(3.35, 0, 0));
+    const pts: THREE.Vector3[] = [
+      new THREE.Vector3(-3.35, 0, 0), new THREE.Vector3(-3.35, 7.65, 0),
+      new THREE.Vector3(3.35, 7.65, 0), new THREE.Vector3(3.35, 0, 0),
+    ];
     return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 48, 0.24, 8);
   }, []);
   const archedWindowGeo = useMemo(() => {
@@ -1413,7 +1437,7 @@ function EntranceFacade() {
   return (
     <group position={[0, 0, 2]}>
       <mesh geometry={facadeGeo} position={[0, 0, -39.5 - 0.9]} receiveShadow castShadow>
-        <meshStandardMaterial map={facadeMap} color="#a49ead" roughness={1} />
+        <meshStandardMaterial map={facadeMap} bumpMap={facadeMap} bumpScale={0.6} color="#a49ead" roughness={1} />
       </mesh>
       <mesh geometry={archTrimGeo} position={[0, 0, -39.5 + 0.12]}>
         <meshStandardMaterial map={stoneMap} color="#c9c2d4" roughness={0.95} />
@@ -1533,8 +1557,19 @@ function EntranceFacade() {
           <meshStandardMaterial map={facadeMap} color="#8f8a99" roughness={1} />
         </mesh>
       ))}
+      {/* pointed-arch window ABOVE the square door, separate */}
+      <group position={[0, 8.75, -39.5 + 0.08]}>
+        <mesh scale={[1.55, 1.55, 1]} geometry={archedWindowGeo}>
+          <meshStandardMaterial color="#17100a" roughness={0.85} />
+        </mesh>
+        <mesh position={[0, 0, 0.05]} geometry={archedWindowGeo}>
+          <meshBasicMaterial color="#ffc978" toneMapped={false} fog={false} />
+        </mesh>
+        <mesh position={[0, 0, 0.09]}><boxGeometry args={[0.09, 2.4, 0.05]} /><meshStandardMaterial color="#17100a" roughness={0.85} /></mesh>
+        <mesh position={[0, -0.25, 0.09]}><boxGeometry args={[1.0, 0.09, 0.05]} /><meshStandardMaterial color="#17100a" roughness={0.85} /></mesh>
+      </group>
       <DoorPanels z={-38.2} doorX={0} cross={0.202} woodMap={null} />
-      <mesh position={[0, 9.85, -37.55]}>
+      <mesh position={[0, 12.15, -37.55]}>
         <planeGeometry args={[7.6, 0.95]} />
         <meshBasicMaterial map={signTex} toneMapped={false} />
       </mesh>
@@ -1755,7 +1790,7 @@ function Hall({ mobile }: { mobile: boolean }) {
     () =>
       !deskModel
         ? []
-        : [0, 1, 2].map(() => {
+        : [0, 1, 2, 3].map(() => {
             const clone = deskModel.scene.clone(true);
             clone.traverse((o) => { if ((o as THREE.Mesh).isMesh) { o.castShadow = true; o.receiveShadow = true; } });
             return clone;
@@ -1779,7 +1814,7 @@ function Hall({ mobile }: { mobile: boolean }) {
     () =>
       !chairModel
         ? []
-        : [0, 1, 2, 3, 4, 5].map(() => {
+        : [0, 1, 2, 3, 4, 5, 6, 7].map(() => {
         const clone = chairModel.scene.clone(true);
         clone.traverse((o) => { if ((o as THREE.Mesh).isMesh) { o.castShadow = true; o.receiveShadow = true; } });
         return clone;
@@ -1886,7 +1921,7 @@ function Hall({ mobile }: { mobile: boolean }) {
       {[-54, -78, -102, -126, -150, -174].map((z) => (
         <pointLight key={z} position={[0, 8.5, z]} intensity={98} distance={38} decay={1.8} color="#ffd2a0" />
       ))}
-      <pointLight position={[0, 8.5, -198]} intensity={42} distance={34} decay={1.8} color="#cdd8ff" />
+      <pointLight position={[-6, 7.5, -198]} intensity={85} distance={34} decay={1.8} color="#cdd8ff" />
       <ambientLight ref={hallAmbient} intensity={0.2} color="#cdb894" />
       {/* ===== Palace interior: seven enclosed rooms in a row =====
           1 Projects, 2 Movies, 3 Office, 4 History+Skills,
@@ -2141,18 +2176,37 @@ function Hall({ mobile }: { mobile: boolean }) {
         </group>
       )}
       {/* Room 3 office desk + chairs */}
+      {/* office rug under the desk so the set reads designed */}
+      <mesh rotation={[-Math.PI/2,0,0]} position={[6,0.13,-104]} receiveShadow>
+        <circleGeometry args={[5.4,40]} /><meshStandardMaterial color="#33455c" roughness={1} />
+      </mesh>
+      <mesh rotation={[-Math.PI/2,0,0]} position={[6,0.14,-104]}>
+        <ringGeometry args={[5.05,5.4,40]} /><meshStandardMaterial color="#c9973f" roughness={0.9} />
+      </mesh>
       {deskScenes[0] && (
-        <group position={[6, 0, -104]} rotation={[0, -0.4, 0]}>
+        <group position={[6, 0, -104]}>
           <primitive object={deskScenes[0]} scale={0.035} />
         </group>
       )}
+      {/* laptop + books on the office desk */}
+      <group position={[6, 2.02, -104]} rotation={[0, 0.12, 0]}>
+        <mesh castShadow><boxGeometry args={[1.7,0.09,1.15]} /><meshStandardMaterial color="#22262c" roughness={0.4} metalness={0.5} /></mesh>
+        <mesh position={[0,0.62,-0.52]} rotation={[-0.32,0,0]}><boxGeometry args={[1.7,1.15,0.07]} /><meshStandardMaterial color="#1a1e24" roughness={0.4} /></mesh>
+        <mesh position={[0,0.63,-0.47]} rotation={[-0.32,0,0]}><planeGeometry args={[1.52,0.98]} /><meshBasicMaterial color="#b4552d" toneMapped={false} /></mesh>
+      </group>
+      {[[4.35,-103.2,"#7c2d26"],[4.4,-103.15,"#2f7d5c"],[7.75,-104.9,"#31435c"]].map(([bx,bz,bc],bi)=>(
+        <mesh key={bi} position={[bx as number, 2.08+bi*0.02, bz as number]} rotation={[0,bi*0.35,0]} castShadow>
+          <boxGeometry args={[0.85,0.16,0.62]} /><meshStandardMaterial color={bc as string} roughness={0.85} />
+        </mesh>
+      ))}
+      {/* chairs squarely facing the desk from opposite sides */}
       {chairScenes[0] && (
-        <group position={[3.6, 0, -102.2]} rotation={[0, 2.2, 0]} scale={2.1}>
+        <group position={[6, 0, -100.7]} rotation={[0, Math.PI, 0]} scale={2.1}>
           <primitive object={chairScenes[0]} position={[0, 0.476, 0]} />
         </group>
       )}
       {chairScenes[1] && (
-        <group position={[9.5, 0, -106]} rotation={[0, 2.6, 0]} scale={2.1}>
+        <group position={[6, 0, -107.3]} rotation={[0, 0, 0]} scale={2.1}>
           <primitive object={chairScenes[1]} position={[0, 0.476, 0]} />
         </group>
       )}
@@ -2314,9 +2368,9 @@ function Hall({ mobile }: { mobile: boolean }) {
         <ringGeometry args={[4.85, 5.2, 40]} />
         <meshStandardMaterial color="#c9973f" roughness={0.9} />
       </mesh>
-      {/* Room 5 services: three price cards on the back wall */}
+      {/* Room 5 services: three boards on three walls, door wall empty */}
       {panelTextures.services.map((tex, i) => (
-        <group key={i} position={[-1.5 + i * 6.5, 5.9, -161.55]}>
+        <group key={i} position={SERVICE_SPOTS[i].pos} rotation={[0, SERVICE_SPOTS[i].rotY, 0]}>
           {[-1, 1].map((side) => (
             <mesh key={side} position={[side * 1.2, 4.35, 0.05]} rotation={[0, 0, side * 0.92]}>
               <cylinderGeometry args={[0.03, 0.03, 2.9, 6]} />
@@ -2330,6 +2384,52 @@ function Hall({ mobile }: { mobile: boolean }) {
           <mesh position={[0, 3.78, 0.4]}><boxGeometry args={[4, 0.09, 0.09]} /><meshBasicMaterial color="#ffd28a" toneMapped={false} fog={false} /></mesh>
         </group>
       ))}
+      {/* Room 6 Let's Talk: desk with the seated working character
+          (bearded man, idle; desk front hides the seated pose) */}
+      {deskScenes[3] && (
+        <group position={[0, 0, -176]}>
+          <primitive object={deskScenes[3]} scale={0.038} />
+        </group>
+      )}
+      <group position={[0, 2.05, -175.6]} rotation={[0, Math.PI - 0.08, 0]}>
+        <mesh castShadow><boxGeometry args={[1.8,0.09,1.2]} /><meshStandardMaterial color="#22262c" roughness={0.4} metalness={0.5} /></mesh>
+        <mesh position={[0,0.66,-0.55]} rotation={[-0.3,0,0]}><boxGeometry args={[1.8,1.22,0.07]} /><meshStandardMaterial color="#1a1e24" roughness={0.4} /></mesh>
+        <mesh position={[0,0.67,-0.5]} rotation={[-0.3,0,0]}><planeGeometry args={[1.6,1.04]} /><meshBasicMaterial color="#f2e7d3" toneMapped={false} /></mesh>
+      </group>
+      {chairScenes[6] && (
+        <group position={[0, 0, -178.6]} rotation={[0, 0, 0]} scale={2.1}>
+          <primitive object={chairScenes[6]} position={[0, 0.476, 0]} />
+        </group>
+      )}
+      <SeatedMan />
+      {/* Room 7 bed (before the moon window): royal bed along the
+          left wall, shown from the side, then the window/moon */}
+      <group position={[-10.5, 0, -198]} rotation={[0, Math.PI/2, 0]}>
+        <mesh rotation={[-Math.PI/2,0,0]} position={[0,0.12,0]} receiveShadow>
+          <planeGeometry args={[8.4,11.4]} /><meshStandardMaterial color="#4a2e35" roughness={1} />
+        </mesh>
+        <mesh position={[0,0.5,0]} castShadow receiveShadow>
+          <boxGeometry args={[6.0,0.8,9.2]} /><meshStandardMaterial map={woodMap ?? undefined} color="#5d3d22" roughness={0.85} />
+        </mesh>
+        <mesh position={[0,1.12,0.3]} castShadow>
+          <boxGeometry args={[5.6,0.5,8.4]} /><meshStandardMaterial color="#e8ddc8" roughness={1} />
+        </mesh>
+        <mesh position={[0,1.28,-1.2]} castShadow>
+          <boxGeometry args={[5.65,0.34,5.6]} /><meshStandardMaterial color="#9c3a30" roughness={1} />
+        </mesh>
+        <mesh position={[0,1.5,3.35]}>
+          <boxGeometry args={[4.6,0.38,1.6]} /><meshStandardMaterial color="#f6efdd" roughness={1} />
+        </mesh>
+        <mesh position={[0,2.7,4.65]} castShadow>
+          <boxGeometry args={[6.0,4.6,0.32]} /><meshStandardMaterial map={woodMap ?? undefined} color="#4c3018" roughness={0.85} />
+        </mesh>
+        {[[-2.85,4.65],[2.85,4.65],[-2.85,-4.5],[2.85,-4.5]].map(([px,pz],pi)=>(
+          <group key={pi} position={[px,0,pz]}>
+            <mesh position={[0,2.5,0]} castShadow><cylinderGeometry args={[0.17,0.2,5.0,10]} /><meshStandardMaterial color="#4c3018" roughness={0.8} /></mesh>
+            <mesh position={[0,5.15,0]}><sphereGeometry args={[0.3,12,10]} /><meshStandardMaterial color="#c9973f" roughness={0.35} metalness={0.7} /></mesh>
+          </group>
+        ))}
+      </group>
       {/* Room 6 contact: big contact panel on the back wall */}
       <group position={[0, 5.9, -185.55]}>
         {[-1, 1].map((side) => (
@@ -2569,9 +2669,10 @@ function Clouds({ mobile }: { mobile: boolean }) {
   /* User's stylized Ghibli clouds (CC BY 4.0 by lavakongen),
      optimised 4.6 MB -> 202 KB. Single sculpted cloud cluster, cloned. */
   const cloudModel = useSafeGLTF("/models/stylized-clouds.glb");
-  /* User's pink sunset skybox (CC Attribution by skybox3dArchitect),
-     optimised 1.24 MB -> 277 KB */
-  const sunsetSky = useSafeGLTF("/models/sunset-skybox.glb");
+  /* User's morning sky pano (Sky Pano - Barcelona Rooftops by
+     MozillaHubs, CC BY-NC-SA 4.0; owner insisted on this one),
+     optimised 3.6 MB -> 250 KB. Pink sunset sky removed. */
+  const sunsetSky = useSafeGLTF("/models/barcelona-sky.glb");
   const sunsetMats = useRef<THREE.MeshBasicMaterial[]>([]);
   const sunsetScene = useMemo(() => {
     if (!sunsetSky) return null;
@@ -2620,9 +2721,9 @@ function Clouds({ mobile }: { mobile: boolean }) {
             mat.emissive = new THREE.Color("#f7e3ce");
             mat.emissiveIntensity = 0.38;
           } else {
-            mat.color.set(p.warm > 0.5 ? "#f9c39a" : "#f6b8c1");
-            mat.emissive = new THREE.Color("#e87f5f");
-            mat.emissiveIntensity = 0.52;
+            mat.color.set("#fdf6ec");
+            mat.emissive = new THREE.Color("#ffe9c9");
+            mat.emissiveIntensity = 0.35;
           }
           (o as THREE.Mesh).material = mat;
         }
@@ -2644,31 +2745,9 @@ function Clouds({ mobile }: { mobile: boolean }) {
 
   return (
     <group ref={rootRef}>
-      {/* rich sunset gradient sky dome: peach -> pink -> purple */}
-      <mesh position={[0, 10, -274]} renderOrder={-9}>
-        <sphereGeometry args={[230, 20, 14]} />
-        <shaderMaterial
-          ref={skyMat}
-          side={THREE.BackSide}
-          transparent
-          depthWrite={false}
-          fog={false}
-          uniforms={{ uOpacity: { value: 0 } }}
-          vertexShader={`varying vec3 vPos; void main(){ vPos=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`}
-          fragmentShader={`varying vec3 vPos; uniform float uOpacity;
-            void main(){
-              float h = clamp(normalize(vPos).y * 0.5 + 0.5, 0.0, 1.0);
-              vec3 peach = vec3(0.99, 0.72, 0.47);
-              vec3 pink  = vec3(0.96, 0.45, 0.58);
-              vec3 purple= vec3(0.32, 0.22, 0.52);
-              vec3 col = mix(peach, pink, smoothstep(0.32, 0.58, h));
-              col = mix(col, purple, smoothstep(0.58, 0.92, h));
-              gl_FragColor = vec4(col, uOpacity);
-            }`}
-        />
-      </mesh>
-      {/* pink sunset skybox (radius 250, lifted so beach sits below horizon) */}
-      {sunsetScene && <primitive object={sunsetScene} position={[0, 82, -274]} scale={0.92} />}
+      {/* morning sky pano replaces the pink sunset dome */}
+      {/* Barcelona rooftops morning pano (model radius ~500) */}
+      {sunsetScene && <primitive object={sunsetScene} position={[0, 52, -274]} scale={0.46} rotation={[0, Math.PI, 0]} />}
       <group ref={group}>
         {puffs.map((p, i) => (
           <group key={i} position={[p.x, p.y, p.z]} rotation={[0, p.rot, 0]} scale={p.scale}>
@@ -2937,7 +3016,7 @@ function Rig({ mobile }: { mobile: boolean }) {
         THREE.MathUtils.clamp((p - start) / Math.max(end - start, 0.001), 0, 1) *
         Math.max(stops.length - 1, 0);
       const i0 = Math.min(Math.floor(f), Math.max(stops.length - 2, 0));
-      const t = stops.length > 1 ? smooth01((f - i0 - 0.22) / 0.56) : 0;
+      const t = stops.length > 1 ? smooth01((f - i0 - 0.34) / 0.32) : 0; // long dwell, slow glide
       const A = stops[i0];
       const B = stops[Math.min(i0 + 1, stops.length - 1)];
       const L = THREE.MathUtils.lerp;
@@ -2955,10 +3034,10 @@ function Rig({ mobile }: { mobile: boolean }) {
       pos.lerp(wantPos, w);
       tgt.lerp(wantTgt, w);
     };
-    applyStops(0.508, 0.534, OFFICE_STOPS, [0, 5.6, -102]);
-    applyStops(0.655, 0.69, SERVICE_STOPS, [5, 5.6, -150]);
-    applyStops(0.732, 0.758, [CONTACT_STOP], [0, 5.6, -174]);
-    applyStops(0.8, 0.828, [GUESTBOOK_STOP], [0, 5.8, -198]);
+    applyStops(0.504, 0.538, OFFICE_STOPS, [0, 5.6, -102]);
+    applyStops(0.65, 0.694, SERVICE_STOPS, [0, 5.6, -150]);
+    applyStops(0.728, 0.764, CONTACT_STOPS, [0, 5.6, -174]);
+    applyStops(0.8, 0.85, GUESTBOOK_STOPS, [0, 5.8, -198]);
     // gentle handheld sway
     const t = state.clock.elapsedTime;
     if (!reduced) {
@@ -3015,6 +3094,31 @@ function Rig({ mobile }: { mobile: boolean }) {
   );
 }
 
+/* Seated working character at the Let's Talk desk: same bearded
+   man model (Agor_2012 CC BY 4.0), idle clip, lowered into the
+   chair so the desk hides the legs — reads as sitting/working. */
+function SeatedMan() {
+  const gltf = useSafeGLTF("/models/bearded-man.glb");
+  const setup = useMemo(() => {
+    if (!gltf) return null;
+    const scene = skeletonClone(gltf.scene) as THREE.Group;
+    scene.traverse((o) => { if ((o as THREE.Mesh).isMesh) { o.castShadow = true; o.frustumCulled = false; } });
+    const mixer = new THREE.AnimationMixer(scene);
+    const idle = gltf.animations.find((c) => c.name === "idle");
+    if (idle) { const a = mixer.clipAction(idle); a.play(); }
+    return { scene, mixer, scale: 3.0 / 11.14 };
+  }, [gltf]);
+  useFrame((_, delta) => { setup?.mixer.update(delta); });
+  if (!setup) return null;
+  return (
+    <group position={[0, -0.15, -179.2]} scale={1.12} rotation={[0, 0, 0]}>
+      <group scale={setup.scale}>
+        <primitive object={setup.scene} />
+      </group>
+    </group>
+  );
+}
+
 /* ------------------------------------------------------------------ */
 /* Walking character (outside only): the owner's "Bearded man - Low   */
 /* poly animated" by Agor_2012 (CC BY 4.0, optimised 5.7 MB -> 1.5 MB, */
@@ -3056,25 +3160,61 @@ function Walker() {
     }
     return { scene, mats, mixer, actions, scale, minY: 0 };
   }, [gltf]);
-  useFrame(() => {
+  const ctl = useRef({ yaw: Math.PI, prevP: 0, walkPhase: 0, mouseX: 0, keys: new Set<string>(), ox: 0, oz: 0, dir: 1 });
+  useEffect(() => {
+    const onMouse = (e: MouseEvent) => { ctl.current.mouseX = (e.clientX / Math.max(window.innerWidth,1)) * 2 - 1; };
+    const onTouch = (e: TouchEvent) => { if (e.touches[0]) ctl.current.mouseX = (e.touches[0].clientX / Math.max(window.innerWidth,1)) * 2 - 1; };
+    const down = (e: KeyboardEvent) => { const k = e.key.toLowerCase(); if (["arrowup","arrowdown","arrowleft","arrowright","w","a","s","d"].includes(k)) { ctl.current.keys.add(k); if (k.startsWith("arrow")) e.preventDefault(); } };
+    const up = (e: KeyboardEvent) => ctl.current.keys.delete(e.key.toLowerCase());
+    window.addEventListener("mousemove", onMouse);
+    window.addEventListener("touchmove", onTouch, { passive: true });
+    window.addEventListener("keydown", down);
+    window.addEventListener("keyup", up);
+    return () => { window.removeEventListener("mousemove", onMouse); window.removeEventListener("touchmove", onTouch); window.removeEventListener("keydown", down); window.removeEventListener("keyup", up); };
+  }, []);
+  useFrame((_, delta) => {
     const p = scrollStore.progress;
     if (!root.current || !setup) return;
     root.current.visible = p < 0.202;
-    if (!root.current.visible) return;
+    if (!root.current.visible) { ctl.current.prevP = p; return; }
+    const c = ctl.current;
+    // keyboard/WASD: move within the road bounds only
+    const spd = 5.2 * Math.min(delta, 0.05);
+    let kx = 0, kz = 0;
+    if (c.keys.has("arrowleft") || c.keys.has("a")) kx -= spd;
+    if (c.keys.has("arrowright") || c.keys.has("d")) kx += spd;
+    if (c.keys.has("arrowup") || c.keys.has("w")) kz -= spd;
+    if (c.keys.has("arrowdown") || c.keys.has("s")) kz += spd;
+    c.ox = THREE.MathUtils.clamp(c.ox + kx, -2.3, 2.3); // road width bound
+    c.oz = THREE.MathUtils.clamp(c.oz + kz, -7, 7);
     let i = 0;
     while (i < WALK_KEYS.length - 2 && p > WALK_KEYS[i + 1][0]) i++;
     const [p0, z0] = WALK_KEYS[i];
     const [p1, z1] = WALK_KEYS[i + 1];
     const t = THREE.MathUtils.clamp((p - p0) / (p1 - p0), 0, 1);
-    const z = THREE.MathUtils.lerp(z0, z1, t);
-    const x = THREE.MathUtils.lerp(1.7, 0, smooth01((p - 0.145) / 0.04));
-    root.current.position.set(x, 0.12, z);
+    // CENTRE of the road (x=0) + keyboard offset, clamped to road
+    const z = THREE.MathUtils.clamp(THREE.MathUtils.lerp(z0, z1, t) + c.oz, -34.6, 8);
+    root.current.position.set(c.ox, 0.12, z);
+    // scroll direction: forward = face the palace, back = turn around
+    const dp = p - c.prevP; c.prevP = p;
+    if (dp > 0.00004) c.dir = 1; else if (dp < -0.00004) c.dir = -1;
+    if (kz < 0) c.dir = 1; else if (kz > 0) c.dir = -1;
+    const baseYaw = c.dir > 0 ? Math.PI : 0;
+    // mouse side turns/looks him that way; smooth turning
+    const targetYaw = baseYaw + (c.dir > 0 ? -c.mouseX : c.mouseX) * 0.65 + (kx !== 0 ? Math.sign(kx) * -0.5 : 0);
+    let dy = targetYaw - c.yaw;
+    while (dy > Math.PI) dy -= Math.PI * 2;
+    while (dy < -Math.PI) dy += Math.PI * 2;
+    c.yaw += dy * (1 - Math.exp(-6 * Math.min(delta, 0.05)));
+    root.current.rotation.y = c.yaw;
     const { actions, mixer, mats } = setup;
-    const doorW = smooth01((p - 0.175) / 0.012);
+    const doorW = smooth01((p - 0.175) / 0.012) * (c.dir > 0 ? 1 : 0);
+    // walk cycle driven by scroll + keys, visibly stepping
+    c.walkPhase += Math.abs(dp) * 260 + (kx !== 0 || kz !== 0 ? Math.min(delta,0.05) * 2.4 : 0);
     if (actions.walk) {
       actions.walk.setEffectiveWeight(1 - doorW);
       const d = actions.walk.getClip().duration;
-      actions.walk.time = ((1 - z) * 0.24) % d;
+      actions.walk.time = c.walkPhase % d;
     }
     if (actions.open_door) {
       actions.open_door.setEffectiveWeight(doorW);
@@ -3089,7 +3229,7 @@ function Walker() {
   });
   if (!setup) return null;
   return (
-    <group ref={root} position={[1.7, 0.12, 1]} rotation={[0, Math.PI, 0]}>
+    <group ref={root} position={[0, 0.12, 1]} rotation={[0, Math.PI, 0]}>
       <group scale={setup.scale} position={[0, -setup.minY * setup.scale, 0]}>
         <primitive object={setup.scene} />
       </group>

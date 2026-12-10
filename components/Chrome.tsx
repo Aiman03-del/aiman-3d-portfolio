@@ -85,7 +85,7 @@ export function SiteFooter() {
         <span>“Tileable Stylized Wooden Floor Texture” by JennyB, CC Attribution</span>
         <span>“Metal hanging lantern” by Qwert Models, CC Attribution</span>
         <span>“Stylized clouds” by lavakongen, CC BY 4.0</span>
-        <span>“Skybox Pink Beach and Fantasy Sky” by skybox3dArchitect, CC Attribution</span>
+        <span>“Sky Pano - Barcelona Rooftops” by MozillaHubs, CC BY-NC-SA 4.0</span>
         <span>Poster images via TMDB — © respective owners. This product uses the TMDB API but is not endorsed or certified by TMDB.</span>
         <span>“Free Rock Assets Pack” by JonhGillessen, CC Attribution</span>
         <span>“Low Poly Airliner” by Mauro3D, CC Attribution</span>
