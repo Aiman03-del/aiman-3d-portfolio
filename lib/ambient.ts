@@ -3,8 +3,10 @@
 // visitor's click (no autoplay). Zones follow journey progress:
 //   road      wind + occasional birdsong chirps
 //   door      a soft creak as the camera crosses the main door
-//   hall      warm room tone + sparse soft piano notes (Room 1)
-//   cinema    projector hum + gentle film clicks (Room 2)
+//   hall      HAUNTED DRONE inside the palace (owner's choice, the
+//             06-haunted-drone style) — low detuned minor drone,
+//             slow breathing noise, rare distant swells. NO piano.
+//   cinema    projector hum + film clicks over the same drone
 //   guestbook night crickets (Room 3)
 //   finale    high wind + distant plane rumble
 export type Zone = "road" | "hall" | "cinema" | "guestbook" | "finale";
@@ -83,15 +85,23 @@ class AmbientEngine {
       lfo.start();
     });
     mkZone("hall", (out) => {
-      const tone = noise("lowpass", 240);
-      const tg = ctx.createGain(); tg.gain.value = 0.16;
+      // haunted drone: low root + minor-second shimmer + fifth,
+      // slow LFO breathing so it never sits still
+      const tone = noise("lowpass", 160);
+      const tg = ctx.createGain(); tg.gain.value = 0.22;
       tone.connect(tg); tg.connect(out);
-      // soft warm drone, two detuned sines a fifth apart
-      for (const [f, v] of [[110, 0.035], [164.8, 0.022]] as const) {
+      for (const [f, v] of [[55, 0.075], [58.27, 0.045], [82.41, 0.04], [110, 0.03], [116.54, 0.018]] as const) {
         const o = ctx.createOscillator(); o.type = "sine"; o.frequency.value = f;
         const g = ctx.createGain(); g.gain.value = v;
-        o.connect(g); g.connect(out); o.start();
+        const lfo = ctx.createOscillator(); lfo.frequency.value = 0.05 + f / 4000;
+        const lfoG = ctx.createGain(); lfoG.gain.value = v * 0.55;
+        lfo.connect(lfoG); lfoG.connect(g.gain);
+        o.connect(g); g.connect(out); o.start(); lfo.start();
       }
+      // faint high dissonant partial, like a far-off organ pipe
+      const o = ctx.createOscillator(); o.type = "triangle"; o.frequency.value = 466.16;
+      const g = ctx.createGain(); g.gain.value = 0.006;
+      o.connect(g); g.connect(out); o.start();
     });
     mkZone("cinema", (out) => {
       const hum = noise("bandpass", 900, 2.2);
@@ -100,6 +110,12 @@ class AmbientEngine {
       const o = ctx.createOscillator(); o.type = "sine"; o.frequency.value = 96;
       const g = ctx.createGain(); g.gain.value = 0.02;
       o.connect(g); g.connect(out); o.start();
+      // haunted drone continues under the projector
+      for (const [f, v] of [[55, 0.05], [58.27, 0.03], [82.41, 0.026]] as const) {
+        const d = ctx.createOscillator(); d.type = "sine"; d.frequency.value = f;
+        const dg = ctx.createGain(); dg.gain.value = v;
+        d.connect(dg); dg.connect(out); d.start();
+      }
     });
     mkZone("guestbook", (out) => {
       const tone = noise("lowpass", 180);
@@ -115,7 +131,7 @@ class AmbientEngine {
       rumble.connect(rg); rg.connect(out);
     });
 
-    // sparse scheduled events per zone (birds / piano / clicks / crickets)
+    // sparse scheduled events per zone (birds / drone swells / clicks / crickets)
     this.timer = window.setInterval(() => this.tick(), 420);
   }
 
@@ -197,12 +213,10 @@ class AmbientEngine {
         }
         break;
       case "hall":
-        if (r < 0.3) {
-          // soft piano-ish note from a warm pentatonic
-          const notes = [261.6, 293.7, 329.6, 392, 440, 523.3];
-          const f = notes[Math.floor(Math.random() * notes.length)];
-          this.env(f, "triangle", 0.05, 2.4);
-          this.env(f * 2, "sine", 0.014, 1.4);
+        if (r < 0.1) {
+          // rare distant swell in the drone — no piano, ever
+          this.env(110, "sine", 0.035, 4.5, 103.8);
+          this.env(220, "triangle", 0.008, 3.5, 207.7);
         }
         break;
       case "cinema":

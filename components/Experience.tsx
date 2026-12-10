@@ -368,11 +368,11 @@ export default function Experience() {
       show(".ov-hall", 20.5, 25);
       show(".ov-work", 26.5, 35.8);
       show(".ov-favourites", 38, 46.8);
-      show(".ov-office", 48.5, 54.2);
-      show(".ov-history", 56, 63.2);
-      show(".ov-services", 64.5, 70.2);
-      show(".ov-contact", 71.5, 77.8);
-      show(".ov-stars", 79.5, 86.5);
+      show(".ov-office", 48.5, 49.5);
+      show(".ov-history", 56, 56.5);
+      show(".ov-services", 64.5, 64.8);
+      show(".ov-contact", 71.5, 72.2);
+      show(".ov-stars", 79.5, 79.6);
       show(".ov-next", 88, 92);
       tl.fromTo(
         ".ov-finale",
@@ -614,7 +614,7 @@ export default function Experience() {
               {[0, 1].map((copy) => (
                 <div className="credits-run" key={copy} aria-hidden={copy === 1}>
                   {([
-                    ["The Palace", "Low Poly Black Castle — Bl4ckGh0st (CC BY 4.0) · Slate Stepping Stones — Oyugi Mark (CC BY 4.0) · Street Lamp — kotelev · Wooden Park Bench — TheMadraver · Ambient sound synthesized in-browser"],
+                    ["The Palace", "Bearded Man — Agor_2012 (CC BY 4.0) · Low Poly Black Castle — Bl4ckGh0st (CC BY 4.0) · Slate Stepping Stones — Oyugi Mark (CC BY 4.0) · Street Lamp — kotelev · Wooden Park Bench — TheMadraver · Ambient sound synthesized in-browser"],
                     ["Nature", "Sakura tree — TatianaDevos (CC BY-NC-ND 4.0) · Pine Tree — Wersaus33 · Coconut Palm — iGauravRajput · Generic grass — Aartee · Grass — Cosmic_dust · Simple grass chunks — 3dhdscan · Flower — alexerhart · Flowering Plant — yanix · Free Rock Assets Pack — JonhGillessen"],
                     ["The Hall", "Wooden Floor Texture — JennyB · Metal hanging lantern — Qwert Models · Old table — EricKos · Mosswood chair — iGauravRajput · Victorian Bookshelf — Jonnie"],
                     ["Sky & Flight", "Starry night sky — Aliaksandr.melas · moon — Waiz · Stylized clouds — lavakongen · Pink Beach Skybox — skybox3dArchitect · Low Poly Airliner — Mauro3D · Birds — Zacxophone (Sketchfab Standard)"],

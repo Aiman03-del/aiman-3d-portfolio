@@ -66,6 +66,7 @@ Real downloaded models (free, no account needed), in `public/models/` and
 
 | Asset | Source | License |
 | --- | --- | --- |
+| `bearded-man.glb` — “Bearded man - Low poly animated” (walking character outside; owner-supplied, optimised 5.7 MB → 1.5 MB, walk/idle/open_door clips, meshopt) | Sketchfab — https://sketchfab.com/3d-models/bearded-man-low-poly-animated-5718a53d18a142f686b1d9f02a637773 | **CC BY 4.0** — “Bearded man” by Agor_2012 |
 | `black-castle.glb` — “Low Poly Black Castle” (the palace; owner-supplied, optimised 14.33 MB → 594 KB, joined, 512px WebP, meshopt) | Sketchfab — https://sketchfab.com/3d-models/low-poly-black-castle-57cd59cff9014e1abbe276457e555413 | **CC BY 4.0** — “Low Poly Black Castle” by Bl4ckGh0st |
 | `starry-sky.glb` — “Starry night sky HDRi background photosphere” (guestbook backdrop; user-supplied, optimised 706 KB → 43 KB, WebP, meshopt) | Sketchfab — https://sketchfab.com/3d-models/starry-night-sky-hdri-background-photosphere-b344e9ef1c3246169d0a312188e213fc | **CC Attribution** — “Starry night sky” by Aliaksandr.melas |
 | `airliner.glb` — “Low Poly Airliner” (finale plane; optimised 257 KB → 38 KB, meshopt) | Sketchfab — https://sketchfab.com/3d-models/low-poly-airliner-f06d488f08764e3ca26f2917d4053c69 | **CC Attribution** — “Low Poly Airliner” by Mauro3D |
