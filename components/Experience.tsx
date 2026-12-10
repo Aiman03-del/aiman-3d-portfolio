@@ -509,13 +509,36 @@ export default function Experience() {
             Hire me on Fiverr
           </a>
         </div>
-        <p className="credits" style={{ pointerEvents: section === "finale" ? "auto" : "none" }}>
-          © 2026 Aiman Uddin Siam. Built in Bangladesh. · “Ruined Church” by drvrstudio (CC BY 4.0), “Starry night
-          sky” by Aliaksandr.melas — CC Attribution · “Simple grass chunks” by 3dhdscan, “Tileable
-          Stylized Wooden Floor Texture” by JennyB, “Metal hanging lantern” by Qwert Models, “Stylized clouds” by lavakongen, “Pink Beach Skybox” by skybox3dArchitect, “Free Rock Assets Pack” by JonhGillessen, “Low
-          Poly Airliner” by Mauro3D, “Sakura Tree 01” by Jogoss, “Pine Tree” by Wersaus33, “Generic grass” by Aartee, “Grass” by Cosmic_dust, “Flower” by alexerhart, “Flowering Plant” by yanix, “Coconut Palm” by iGauravRajput, “Street Lamp” by kotelev, “Old table” by EricKos, “Mosswood chair” by iGauravRajput, “Victorian Bookshelf” by Jonnie, “moon” by Waiz — CC
-          Attribution · “Birds” by Zacxophone, Sketchfab Standard · “Wooden Park Bench” by TheMadraver, CC Attribution · “Slate Stepping Stones” by Oyugi Mark, CC BY 4.0 · Poster images via TMDB, © respective owners; not endorsed or certified by TMDB
-        </p>
+        <div className="credits" style={{ pointerEvents: section === "finale" ? "auto" : "none" }}>
+          <div className="credits-head">
+            <span className="credits-copy serif">© 2026 Aiman Uddin Siam</span>
+            <span className="credits-built">Built in Bangladesh</span>
+          </div>
+          <div className="credits-marquee" aria-label="3D model credits">
+            <div className="credits-track">
+              {[0, 1].map((copy) => (
+                <div className="credits-run" key={copy} aria-hidden={copy === 1}>
+                  {([
+                    ["The Church", "Ruined Church — drvrstudio (CC BY 4.0) · Slate Stepping Stones — Oyugi Mark (CC BY 4.0) · Street Lamp — kotelev · Wooden Park Bench — TheMadraver"],
+                    ["Nature", "Sakura tree — TatianaDevos (CC BY-NC-ND 4.0) · Pine Tree — Wersaus33 · Coconut Palm — iGauravRajput · Generic grass — Aartee · Grass — Cosmic_dust · Simple grass chunks — 3dhdscan · Flower — alexerhart · Flowering Plant — yanix · Free Rock Assets Pack — JonhGillessen"],
+                    ["The Hall", "Wooden Floor Texture — JennyB · Metal hanging lantern — Qwert Models · Old table — EricKos · Mosswood chair — iGauravRajput · Victorian Bookshelf — Jonnie"],
+                    ["Sky & Flight", "Starry night sky — Aliaksandr.melas · moon — Waiz · Stylized clouds — lavakongen · Pink Beach Skybox — skybox3dArchitect · Low Poly Airliner — Mauro3D · Birds — Zacxophone (Sketchfab Standard)"],
+                  ] as [string, string][]).map(([group, items]) => (
+                    <span className="credits-chunk" key={group}>
+                      <span className="credits-group-label">{group}</span>
+                      <span className="credits-items">{items}</span>
+                      <span className="credits-diamond" aria-hidden="true" />
+                    </span>
+                  ))}
+                </div>
+              ))}
+            </div>
+          </div>
+          <p className="credits-note">
+            3D models under CC Attribution unless noted · Poster images via TMDB, © respective owners;
+            not endorsed or certified by TMDB
+          </p>
+        </div>
       </section>
     </div>
   );

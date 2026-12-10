@@ -401,37 +401,40 @@ function Landscape({ mobile }: { mobile: boolean }) {
       !sakura
         ? []
         : trees.map((t, i) => {
-        /* ALL trees are the user's Sakura Tree 01 (CC BY 4.0 by Jogoss) —
-           no other tree model in the scene. Slight tint/scale variation only. */
+        /* Owner's chosen sakura: "Sakura tree" by TatianaDevos
+           (CC BY-NC-ND 4.0), optimised 2.05 MB -> 323 KB, joined.
+           Stray box/sandals nodes in the source are hidden; the tree
+           is normalised to ~6-8 units tall, centred on its trunk. */
         const clone = sakura.scene.clone(true);
-        const rand = seeded(1000 + i);
         clone.traverse((o) => {
+          if (/sandals|box002/i.test(o.name)) o.visible = false;
           if ((o as THREE.Mesh).isMesh) {
             o.castShadow = true;
             o.receiveShadow = true;
             const src = (o as THREE.Mesh).material as THREE.MeshStandardMaterial;
-            if (src && src.name === "Sakura_Mat") {
+            if (src && /leaves/i.test(src.name)) {
               const mat = src.clone();
-              // foliage texture is sparse (~15% coverage): a high alphaTest
-              // erased the canopy, leaving bare twigs. Keep almost all of it.
-              mat.alphaTest = 0.08;
+              mat.alphaTest = 0.04;
               mat.transparent = false;
               mat.side = THREE.DoubleSide;
-              // near-white tint so the pink map is not multiplied dark,
-              // plus a soft pink emissive so blossom reads in any light
-              mat.color.setHSL(0.95 + rand() * 0.03, 0.3, 0.94);
               mat.emissive = new THREE.Color("#f2a0bc");
-              mat.emissiveIntensity = 0.32;
+              mat.emissiveIntensity = 0.38;
               if (src.map) mat.emissiveMap = src.map;
               (o as THREE.Mesh).material = mat;
             }
           }
         });
+        const box = new THREE.Box3().setFromObject(clone);
+        const size = box.getSize(new THREE.Vector3());
+        const centre = box.getCenter(new THREE.Vector3());
+        const k = (3.6 * t.scale) / Math.max(size.y, 0.001);
+        const wrap = new THREE.Group();
+        clone.position.set(-centre.x, -box.min.y, -centre.z);
+        wrap.add(clone);
         return {
           ...t,
-          clone,
-          // sakura model is 0.42 m tall
-          scale: t.scale * 8.6,
+          clone: wrap,
+          scale: k,
           pos: [t.pos[0], -0.05, t.pos[2]] as [number, number, number],
           };
         }),
@@ -558,7 +561,7 @@ function Landscape({ mobile }: { mobile: boolean }) {
           <primitive object={st.clone} position={[-1.34, 0, 0.04]} scale={[0.55, 3, 0.85]} />
         </group>
       ))}
-      {/* all trees: user's Sakura Tree 01 */}
+      {/* all trees: owner's Sakura tree by TatianaDevos */}
       {treeClones.map((t, i) => (
         <primitive
           key={i}
@@ -590,7 +593,7 @@ function MeadowGround({ mobile }: { mobile: boolean }) {
           o.castShadow = true;
           o.receiveShadow = true;
           const mat = (o as THREE.Mesh).material as THREE.MeshStandardMaterial;
-          if (mat) { mat.alphaTest = 0.32; mat.transparent = false; mat.side = THREE.DoubleSide; }
+          if (mat) { mat.alphaTest = 0.04; mat.transparent = false; mat.side = THREE.DoubleSide; }
         }
       });
       return {
@@ -1150,6 +1153,40 @@ function Hall({ mobile }: { mobile: boolean }) {
     }
     woodMap.colorSpace = THREE.SRGBColorSpace;
   }, [woodMap, woodNormal]);
+  /* Church-like stone block texture for hall walls (canvas-painted,
+     warm limestone blocks with mortar joints) + darker wood ceiling. */
+  const stoneMap = useMemo(() => {
+    const c = document.createElement("canvas");
+    c.width = c.height = 512;
+    const ctx = c.getContext("2d")!;
+    ctx.fillStyle = "#6e5a44"; ctx.fillRect(0, 0, 512, 512);
+    const rand = seeded(7);
+    const tones = ["#a68a64", "#9a7c58", "#b2946e", "#8f7350", "#ac8f68", "#97805e"];
+    const bh = 64;
+    for (let row = 0; row < 8; row++) {
+      let x = row % 2 ? -70 : 0;
+      while (x < 512) {
+        const w = 110 + rand() * 70;
+        ctx.fillStyle = tones[Math.floor(rand() * tones.length)];
+        ctx.fillRect(x + 3, row * bh + 3, w - 6, bh - 6);
+        ctx.fillStyle = "rgba(255,240,215,0.10)";
+        ctx.fillRect(x + 3, row * bh + 3, w - 6, 7);
+        ctx.fillStyle = "rgba(40,26,14,0.16)";
+        ctx.fillRect(x + 3, row * bh + bh - 12, w - 6, 9);
+        for (let n = 0; n < 26; n++) {
+          ctx.fillStyle = rand() > 0.5 ? "rgba(60,42,24,0.13)" : "rgba(255,244,220,0.10)";
+          ctx.fillRect(x + 6 + rand() * (w - 12), row * bh + 6 + rand() * (bh - 12), 2.4, 2.4);
+        }
+        x += w;
+      }
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(7, 2.2);
+    tex.anisotropy = 8;
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  }, []);
   /* Historic pillars removed: at every hall camera stop they read as
      cropped slabs at the frame edges (portrait + desktop). */
   /* Hall desk + chair: Old table by EricKos + Mosswood chair by
@@ -1254,8 +1291,8 @@ function Hall({ mobile }: { mobile: boolean }) {
       <pointLight position={[0, 8.5, -94]} intensity={150} distance={55} decay={1.8} color="#ffd2a0" />
       <ambientLight ref={hallAmbient} intensity={0.32} color="#ffe3c2" />
       {/* wooden floor — real plank texture */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.03, -80]} receiveShadow>
-        <planeGeometry args={[34, 50]} />
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.06, -71]} receiveShadow>
+        <planeGeometry args={[34, 69]} />
         <meshStandardMaterial
           map={woodMap ?? undefined}
           normalMap={woodNormal ?? undefined}
@@ -1264,30 +1301,42 @@ function Hall({ mobile }: { mobile: boolean }) {
           roughness={0.82}
         />
       </mesh>
+      {/* deep-red carpet runner: arch entrance -> poster wall, so no
+          grass ever shows inside the room */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.09, -71]} receiveShadow>
+        <planeGeometry args={[7.5, 68]} />
+        <meshStandardMaterial color="#7c2d26" roughness={1} />
+      </mesh>
+      {[-3.55, 3.55].map((x) => (
+        <mesh key={x} rotation={[-Math.PI / 2, 0, 0]} position={[x, 0.1, -71]}>
+          <planeGeometry args={[0.4, 68]} />
+          <meshStandardMaterial color="#c9973f" roughness={0.9} />
+        </mesh>
+      ))}
       {/* side walls */}
       {[-16, 16].map((x) => (
         <mesh key={x} position={[x, 6, -80]} receiveShadow>
           <boxGeometry args={[0.6, 12, 50]} />
-          <meshStandardMaterial color="#8a6f4e" roughness={1} />
+          <meshStandardMaterial map={stoneMap} color="#cbb491" roughness={1} />
         </mesh>
       ))}
       {/* back wall (poster wall) */}
       <mesh position={[0, 6, -105]} receiveShadow>
         <boxGeometry args={[34, 12, 0.6]} />
-        <meshStandardMaterial color="#7a5f40" roughness={1} />
+        <meshStandardMaterial map={stoneMap} color="#bfa67f" roughness={1} />
       </mesh>
       {/* entrance wall with arch opening faked by two segments + lintel */}
       <mesh position={[-10.5, 6, -55]}>
         <boxGeometry args={[13, 12, 0.6]} />
-        <meshStandardMaterial color="#8a6f4e" roughness={1} />
+        <meshStandardMaterial map={stoneMap} color="#cbb491" roughness={1} />
       </mesh>
       <mesh position={[10.5, 6, -55]}>
         <boxGeometry args={[13, 12, 0.6]} />
-        <meshStandardMaterial color="#8a6f4e" roughness={1} />
+        <meshStandardMaterial map={stoneMap} color="#cbb491" roughness={1} />
       </mesh>
       <mesh position={[0, 10.4, -55]}>
         <boxGeometry args={[8, 3.2, 0.6]} />
-        <meshStandardMaterial color="#8a6f4e" roughness={1} />
+        <meshStandardMaterial map={stoneMap} color="#cbb491" roughness={1} />
       </mesh>
       {/* entrance glow: warm light inside + just outside the arch,
           faded in on approach (see useFrame) */}
@@ -1302,6 +1351,18 @@ function Hall({ mobile }: { mobile: boolean }) {
       <mesh position={[0, 8.85, -54.6]}>
         <boxGeometry args={[8.3, 0.18, 0.18]} />
         <meshBasicMaterial ref={(el) => { archMats.current[2] = el; }} color="#ffb45e" transparent opacity={0} toneMapped={false} fog={false} />
+      </mesh>
+      {/* warm wood wainscot paneling along side walls */}
+      {[-15.62, 15.62].map((x) => (
+        <mesh key={x} position={[x, 1.35, -80]} receiveShadow>
+          <boxGeometry args={[0.16, 2.7, 50]} />
+          <meshStandardMaterial map={woodMap ?? undefined} color="#8a5f38" roughness={0.85} />
+        </mesh>
+      ))}
+      {/* closed ceiling: dark wood planks, no open-sky gap */}
+      <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, 12.05, -80]}>
+        <planeGeometry args={[34, 52]} />
+        <meshStandardMaterial map={woodMap ?? undefined} color="#6e4c2c" roughness={0.95} side={THREE.DoubleSide} />
       </mesh>
       {/* roof beams (open roof for the night-sky rise) */}
       {rows.map((z) => (
@@ -1629,7 +1690,7 @@ function Clouds({ mobile }: { mobile: boolean }) {
           if (p.hero) {
             mat.color.set("#fdf3e7");
             mat.emissive = new THREE.Color("#f7e3ce");
-            mat.emissiveIntensity = 0.18;
+            mat.emissiveIntensity = 0.38;
           } else {
             mat.color.set(p.warm > 0.5 ? "#f9c39a" : "#f6b8c1");
             mat.emissive = new THREE.Color("#e87f5f");

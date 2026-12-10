@@ -89,7 +89,7 @@ export function SiteFooter() {
         <span>Poster images via TMDB — © respective owners. This product uses the TMDB API but is not endorsed or certified by TMDB.</span>
         <span>“Free Rock Assets Pack” by JonhGillessen, CC Attribution</span>
         <span>“Low Poly Airliner” by Mauro3D, CC Attribution</span>
-        <span>“Sakura Tree 01” by Jogoss, CC BY 4.0</span>
+        <span>“Sakura tree” by TatianaDevos, CC BY-NC-ND 4.0</span>
         <span>“Birds” by Zacxophone, Sketchfab Standard</span>
         <span>“Wooden Park Bench” by TheMadraver, CC Attribution</span>
         <span>“Slate Stepping Stones” by Oyugi Mark, CC BY 4.0</span>
