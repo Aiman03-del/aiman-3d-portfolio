@@ -510,3 +510,28 @@ button { font-family: inherit; cursor: pointer; }
 .work-wall-ui{width:min(1080px,96vw)}
 .work-mockup{aspect-ratio:16/9}
 .work-mockup img{object-fit:cover}
+
+/* Project mockup is mounted on the hall wall in 3D; description
+   panel sits beside the wall frame, overlay stays clear */
+.work-overlay::before{background:linear-gradient(90deg,rgba(14,10,6,0) 52%,rgba(14,10,6,.45) 100%)}
+.work-wall-ui{width:min(440px,94vw);margin-left:auto;align-items:stretch}
+.work-split{grid-template-columns:1fr}
+.work-desc{border-left:3px solid var(--proj-accent,#d97b36)}
+@media (max-width:820px){
+  .work-wall-ui{width:min(440px,94vw);margin-left:0}
+  .work-overlay{justify-content:flex-end}
+}
+
+/* Project mockup is mounted on the hall wall in 3D; description
+   panel sits beside the wall frame, overlay stays clear */
+.work-overlay::before{background:linear-gradient(90deg,rgba(14,10,6,0) 52%,rgba(14,10,6,.45) 100%)}
+.work-wall-ui{width:min(440px,94vw);margin-left:auto;align-items:stretch}
+.work-split{grid-template-columns:1fr}
+.work-desc{border-left:3px solid var(--proj-accent,#d97b36)}
+@media (max-width:820px){
+  .work-wall-ui{width:min(440px,94vw);margin-left:0}
+  .work-overlay{justify-content:flex-end}
+}
+
+.work-overlay{justify-content:flex-start;padding-top:84px}
+.work-wall-ui{margin-top:auto}

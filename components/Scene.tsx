@@ -79,9 +79,10 @@ function StageGate({ min = 0, max = 1, children }: { min?: number; max?: number;
 const KEYS: [number, [number, number, number], [number, number, number]][] = [
   [0.0, [0, 5.0, 17], [0, 3.1, -30]], // hero hillside — tight mobile framing, less empty sky
   [0.13, [0, 4.7, -4], [0, 5.0, -40]], // straight down the lamp-lit road, arch centred
-  [0.185, [0, 5.1, -23], [0, 5.2, -58]], // centred on the ruined church arch opening
-  [0.22, [0, 5.2, -36], [0, 5.4, -84]], // through the arch centre, walking in
-  [0.25, [0, 5.7, -46], [-2, 5.5, -88]], // inside, beginning the turn into the room
+  [0.185, [0, 4.0, -23], [0, 3.6, -58]], // centred on the ruined church arch opening
+  [0.22, [0, 3.3, -34], [0, 3.4, -84]], // at the arch mouth, dead centre, under the slab
+  [0.245, [0, 3.2, -44], [0, 3.8, -88]], // straight through the arch opening
+  [0.28, [0, 4.8, -52], [-1, 5.2, -92]], // inside, rising, still straight before turning
   [0.31, [2.5, 5.9, -55], [-5, 5.4, -92]], // angled naturally toward the project wall
   [0.37, [0, 5.6, -64], [0, 5.4, -102]], // inside the hall — selected work
   // 0.37-0.47 the project-wall override (Rig) walks the left wall by
@@ -896,6 +897,7 @@ function RuinedChurch({ mobile }: { mobile: boolean }) {
           const mat = src.clone();
           mat.emissive = new THREE.Color("#8a6a4d");
           mat.emissiveIntensity = 0.34;
+          mat.transparent = true;
           if (src.map) mat.emissiveMap = src.map;
           (o as THREE.Mesh).material = mat;
         }
@@ -907,12 +909,26 @@ function RuinedChurch({ mobile }: { mobile: boolean }) {
   useFrame(() => {
     // once the camera is through the arch the photogrammetry shell
     // would fill the frame as brown blur — the hall interior takes over
-    if (gate.current) gate.current.visible = scrollStore.progress < 0.275;
+    // hide the shell the moment the camera is through the arch
+    // (facade plane z~-36) so it never fills the frame as dark wall
+    // fade the shell out as the camera passes through the arch
+    // opening so it never fills the frame as a dark wall
+    const p = scrollStore.progress;
+    if (gate.current) {
+      gate.current.visible = p < 0.24;
+      const op = 1 - smooth01((p - 0.23) / 0.012);
+      gate.current.traverse((o) => {
+        if ((o as THREE.Mesh).isMesh) {
+          const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial;
+          if (m && "opacity" in m) m.opacity = op;
+        }
+      });
+    }
   });
   if (!scene) return null;
   const scale = mobile ? 1.45 : 1.65;
   return (
-    <group ref={gate} position={[-2.05 * scale, -1.6, mobile ? -47 : -48]} rotation={[0, Math.PI / 2, 0]}>
+    <group ref={gate} position={[-2.05 * scale + 0.6, -1.6, mobile ? -47 : -48]} rotation={[0, Math.PI / 2, 0]}>
       <primitive object={scene} scale={scale} />
     </group>
   );
@@ -1054,13 +1070,17 @@ function Hall({ mobile }: { mobile: boolean }) {
   /* Project posters for the left wall — same lightbox style as the
      movie posters. Canvas art per project (accent colour, name, kind,
      live host); FreshHire uses its real homepage screenshot. */
-  const projectShot = useSafeTexture("/freshhire.webp");
+  /* Device mockups mounted in frames ON the left hall wall */
+  const projectMockups = useSafeTextures(
+    projects.map((pr) => pr.image ?? "")
+  );
   useMemo(() => {
-    if (projectShot) {
-      projectShot.colorSpace = THREE.SRGBColorSpace;
-      projectShot.anisotropy = 8;
+    if (!projectMockups) return;
+    for (const tex of projectMockups) {
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = 8;
     }
-  }, [projectShot]);
+  }, [projectMockups]);
   const projectTextures = useMemo(
     () =>
       projects.map((pr) => {
@@ -1219,7 +1239,7 @@ function Hall({ mobile }: { mobile: boolean }) {
     // hide the hall (brown exterior block) from hero/outside views;
     // reveal as the camera flies through the church toward it
     if (hallGroup.current)
-      hallGroup.current.visible = scrollStore.progress > 0.24 && scrollStore.progress < 0.68;
+      hallGroup.current.visible = scrollStore.progress > 0.2 && scrollStore.progress < 0.68;
     const t = state.clock.elapsedTime;
     lanternRefs.current.forEach((g, i) => {
       if (!g) return;
@@ -1360,26 +1380,33 @@ function Hall({ mobile }: { mobile: boolean }) {
           position={[PROJECT_WALL_X, 5.7, PROJECT_Z[i]]}
           rotation={[0, Math.PI / 2, 0]}
         >
-          <mesh>
-            <boxGeometry args={[3.6, 5.0, 0.18]} />
+          {/* wall-mount brackets: frame back sits flush on the wall
+              (inner wall face x=-15.7), never floating */}
+          {[-2.6, 2.6].map((bx) => (
+            <mesh key={bx} position={[bx, 1.55, -0.1]}>
+              <boxGeometry args={[0.22, 0.5, 0.22]} />
+              <meshStandardMaterial color="#17100a" roughness={0.6} metalness={0.5} />
+            </mesh>
+          ))}
+          {/* landscape frame holding the device mockup */}
+          <mesh castShadow>
+            <boxGeometry args={[6.6, 4.1, 0.18]} />
             <meshStandardMaterial color="#241a10" roughness={0.7} />
           </mesh>
-          <mesh position={[0, 0.3, 0.12]}>
-            <planeGeometry args={[3.2, 4.35]} />
+          <mesh position={[0, 0.28, 0.12]}>
+            <planeGeometry args={[6.2, 3.35]} />
             <meshBasicMaterial
-              map={
-                pr.image && projectShot ? projectShot : projectTextures[i]
-              }
+              map={projectMockups?.[i] ?? projectTextures[i]}
               toneMapped={false}
             />
           </mesh>
-          <mesh position={[0, -2.22, 0.12]}>
+          <mesh position={[0, -1.72, 0.12]}>
             <planeGeometry args={[3.2, 0.4]} />
             <meshBasicMaterial map={projectLabels[i]} />
           </mesh>
           {/* warm picture light over each frame */}
-          <mesh position={[0, 2.72, 0.35]}>
-            <boxGeometry args={[2.6, 0.09, 0.09]} />
+          <mesh position={[0, 2.28, 0.35]}>
+            <boxGeometry args={[4.6, 0.09, 0.09]} />
             <meshBasicMaterial color="#ffd28a" toneMapped={false} fog={false} />
           </mesh>
         </group>
@@ -1550,12 +1577,9 @@ function NightSky({ mobile }: { mobile: boolean }) {
 function Clouds({ mobile }: { mobile: boolean }) {
   const group = useRef<THREE.Group>(null!);
   const skyMat = useRef<THREE.ShaderMaterial>(null!);
-  const sunRef = useRef<THREE.Group>(null!);
   /* User's stylized Ghibli clouds (CC BY 4.0 by lavakongen),
      optimised 4.6 MB -> 202 KB. Single sculpted cloud cluster, cloned. */
   const cloudModel = useSafeGLTF("/models/stylized-clouds.glb");
-  /* User's fireball sun (CC Attribution by DaBoRi), 2.4 MB -> 303 KB */
-  const sunModel = useSafeGLTF("/models/fireball-sun.glb");
   /* User's pink sunset skybox (CC Attribution by skybox3dArchitect),
      optimised 1.24 MB -> 277 KB */
   const sunsetSky = useSafeGLTF("/models/sunset-skybox.glb");
@@ -1582,36 +1606,6 @@ function Clouds({ mobile }: { mobile: boolean }) {
     });
     return clone;
   }, [sunsetSky]);
-  const sunScene = useMemo(() => {
-    if (!sunModel) return null;
-    const clone = sunModel.scene.clone(true);
-    clone.traverse((o) => {
-      if ((o as THREE.Mesh).isMesh) {
-        const src = (o as THREE.Mesh).material as THREE.MeshStandardMaterial;
-        const mat = src.clone();
-        mat.emissive = new THREE.Color("#ff8a3c");
-        mat.emissiveIntensity = 1.15;
-        if (src.map) mat.emissiveMap = src.map;
-        mat.fog = false;
-        (o as THREE.Mesh).material = mat;
-      }
-    });
-    return clone;
-  }, [sunModel]);
-  const glowTex = useMemo(() => {
-    const c = document.createElement("canvas");
-    c.width = c.height = 256;
-    const ctx = c.getContext("2d")!;
-    const g = ctx.createRadialGradient(128, 128, 8, 128, 128, 128);
-    g.addColorStop(0, "rgba(255,214,160,0.95)");
-    g.addColorStop(0.35, "rgba(255,160,90,0.45)");
-    g.addColorStop(1, "rgba(255,130,80,0)");
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, 256, 256);
-    const tex = new THREE.CanvasTexture(c);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    return tex;
-  }, []);
   const puffs = useMemo(() => {
     if (!cloudModel) return [];
     const rand = seeded(555);
@@ -1657,11 +1651,6 @@ function Clouds({ mobile }: { mobile: boolean }) {
     const sunset = THREE.MathUtils.clamp((p - 0.8) / 0.12, 0, 1);
     if (skyMat.current) skyMat.current.uniforms.uOpacity.value = sunset * 0.35;
     for (const m of sunsetMats.current) m.opacity = sunset;
-    if (sunRef.current) {
-      sunRef.current.rotation.y = state.clock.elapsedTime * 0.05;
-      const sc = 0.72 + sunset * 0.14;
-      sunRef.current.scale.setScalar(sc);
-    }
   });
 
   return (
@@ -1691,15 +1680,6 @@ function Clouds({ mobile }: { mobile: boolean }) {
       </mesh>
       {/* pink sunset skybox (radius 250, lifted so beach sits below horizon) */}
       {sunsetScene && <primitive object={sunsetScene} position={[0, 82, -190]} scale={0.92} />}
-      {/* single glowing fireball sun + halo */}
-      <group position={[9, 23, -242]}>
-        <sprite scale={[32, 32, 1]}>
-          <spriteMaterial map={glowTex} transparent depthWrite={false} fog={false} />
-        </sprite>
-        <group ref={sunRef}>
-          {sunScene && <primitive object={sunScene} scale={0.82} />}
-        </group>
-      </group>
       <group ref={group}>
         {puffs.map((p, i) => (
           <group key={i} position={[p.x, p.y, p.z]} rotation={[0, p.rot, 0]} scale={p.scale}>
@@ -1780,8 +1760,15 @@ function BirdFlock({
     if (!mixer || !group.current) return;
     mixer.update(delta);
     if (drift) {
-      group.current.position.x =
-        position[0] + Math.sin(state.clock.elapsedTime * 0.07) * drift;
+      const t = state.clock.elapsedTime;
+      group.current.position.x = position[0] + Math.sin(t * 0.07) * drift;
+      // face the direction of travel: velocity of the drift is
+      // cos(t*0.07); model forward is +Z, so +X travel = +90deg yaw.
+      const vx = Math.cos(t * 0.07);
+      const targetYaw = vx >= 0 ? Math.PI / 2 : -Math.PI / 2;
+      let d = targetYaw - group.current.rotation.y;
+      d = Math.atan2(Math.sin(d), Math.cos(d));
+      group.current.rotation.y += d * Math.min(1, delta * 1.6);
     }
     group.current.visible =
       position[2] < -150
@@ -1800,11 +1787,11 @@ function Birds() {
     <>
       {/* finale sunset flock flying around the airliner (plane at
           [-1.6, 18.2, -206]) — big and close so the birds read clearly */}
-      <BirdFlock position={[-11.5, 24, -201]} scale={4.4} drift={3.5} />
-      <BirdFlock position={[-0.5, 19.2, -208]} scale={3.9} drift={3} />
-      <BirdFlock position={[-6, 26.5, -214]} scale={3.4} drift={4} />
+      <BirdFlock position={[-11.5, 24, -201]} scale={0.55} drift={3.5} />
+      <BirdFlock position={[-0.5, 19.2, -208]} scale={0.48} drift={3} />
+      <BirdFlock position={[-6, 26.5, -214]} scale={0.42} drift={4} />
       {/* a few around the hero trees */}
-      <BirdFlock position={[-15, 13.5, -34]} scale={1.15} drift={4} />
+      <BirdFlock position={[-15, 13.5, -34]} scale={0.3} drift={4} />
     </>
   );
 }
@@ -1859,7 +1846,7 @@ function Rig({ mobile }: { mobile: boolean }) {
       const ease = w * w * (3 - 2 * w);
       pos.z += 10 * ease;
       pos.y += 0.8 * ease;
-      tgt.y += 1.8 * ease;
+      tgt.y += 1.8 * ease * THREE.MathUtils.clamp(1 - p / 0.18, 0, 1);
     }
     /* --- Project wall (arrows): while the selected-work section is
        on screen, the camera stands in front of the chosen project
@@ -1871,8 +1858,8 @@ function Rig({ mobile }: { mobile: boolean }) {
       const zi = PROJECT_Z[
         THREE.MathUtils.clamp(scrollStore.projectIndex, 0, PROJECT_Z.length - 1)
       ];
-      wantPos.set(portrait ? -7.6 : -6.8, 5.5, zi);
-      wantTgt.set(PROJECT_WALL_X, 5.65, zi);
+      wantPos.set(portrait ? -4.0 : -6.8, portrait ? 6.4 : 5.5, zi);
+      wantTgt.set(PROJECT_WALL_X, portrait ? 6.0 : 5.65, portrait ? zi : zi - 2.4);
       const lambda = reduced ? 14 : 2.6;
       focusPos.x = THREE.MathUtils.damp(focusPos.x, wantPos.x, lambda, delta);
       focusPos.y = THREE.MathUtils.damp(focusPos.y, wantPos.y, lambda, delta);
@@ -1907,8 +1894,9 @@ function Rig({ mobile }: { mobile: boolean }) {
     // gentle handheld sway
     const t = state.clock.elapsedTime;
     if (!reduced) {
-      pos.y += Math.sin(t * 0.55) * 0.14;
-      pos.x += Math.sin(t * 0.4) * 0.1;
+      const sway = p > 0.16 && p < 0.32 ? 0 : 1; // dead-straight through the arch
+      pos.y += Math.sin(t * 0.55) * 0.14 * sway;
+      pos.x += Math.sin(t * 0.4) * 0.1 * sway;
     }
     camera.position.copy(pos);
     camera.lookAt(tgt);
