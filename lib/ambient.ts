@@ -24,7 +24,7 @@ class AmbientEngine {
   private zoneGains = new Map<Zone, GainNode>();
   private timer: number | null = null;
   private zone: Zone = "road";
-  private creaked = false;
+  private creakedDoors = new Set<number>();
 
   get running() {
     return !!this.ctx;
@@ -125,7 +125,7 @@ class AmbientEngine {
     if (this.ctx) void this.ctx.close();
     this.ctx = null;
     this.zoneGains.clear();
-    this.creaked = false;
+    this.creakedDoors.clear();
   }
 
   setProgress(p: number) {
@@ -139,12 +139,17 @@ class AmbientEngine {
         g.gain.linearRampToValueAtTime(z === zone ? 1 : 0, t + 1.6);
       }
     }
-    // door creak once per entry crossing
-    if (p > 0.2 && p < 0.26 && !this.creaked) {
-      this.creaked = true;
-      this.creak();
-    }
-    if (p < 0.16) this.creaked = false;
+    // door creak as EACH palace door swings open (panels open over
+    // cross-0.028 .. cross-0.008 in the scene; creak at the start)
+    const crosses = [0.202, 0.378, 0.488, 0.556, 0.638, 0.713, 0.783];
+    crosses.forEach((cross, i) => {
+      const openStart = cross - 0.028;
+      if (p >= openStart && p < cross + 0.01 && !this.creakedDoors.has(i)) {
+        this.creakedDoors.add(i);
+        this.creak();
+      }
+      if (p < openStart - 0.03) this.creakedDoors.delete(i);
+    });
   }
 
   private env(freq: number, type: OscillatorType, peak: number, dur: number, glideTo?: number) {

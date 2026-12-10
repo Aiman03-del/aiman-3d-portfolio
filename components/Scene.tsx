@@ -79,24 +79,32 @@ function StageGate({ min = 0, max = 1, children }: { min?: number; max?: number;
 const KEYS: [number, [number, number, number], [number, number, number]][] = [
   [0.0, [0, 5.0, 17], [0, 4.2, -40]], // hero: palace facade, road ahead
   [0.1, [0, 4.7, -8], [0, 4.4, -42]], // down the lamp-lit road
-  [0.16, [0, 4.0, -26], [0, 3.8, -58]], // centred on the main door
-  [0.195, [0, 3.4, -35], [0, 3.8, -66]], // door mouth
-  [0.225, [0, 3.7, -46], [-7, 5.0, -64]], // inside Room 1 (projects)
-  [0.26, [2.5, 5.7, -50], [-15, 5.6, -56]],
-  // 0.27-0.355 project override; 0.375-0.465 cinema override
-  [0.365, [-6, 5.2, -62], [-10, 4.6, -80]], // to Room 2 door (x=-10, z=-66)
-  [0.39, [-10, 4.6, -71], [0, 5.6, -89]], // through into Room 2 (movies)
-  [0.475, [5, 5.4, -84], [10, 4.6, -98]], // to Room 3 door (x=10, z=-90)
-  [0.5, [10, 4.6, -95], [0, 5.2, -113]], // Room 3 office
-  [0.545, [-5, 5.4, -108], [-10, 4.6, -122]], // to Room 4 door
-  [0.57, [-4, 5.2, -118], [-15.5, 5.6, -126]], // Room 4 history timeline (left wall)
-  [0.6, [-4, 5.2, -128], [-15.5, 5.6, -135]],
-  [0.625, [4, 5.4, -132], [10, 4.6, -146]], // to Room 5 door
-  [0.65, [10, 4.6, -143], [0, 5.6, -161]], // Room 5 services
-  [0.7, [-5, 5.4, -156], [-10, 4.6, -170]], // to Room 6 door
-  [0.725, [-10, 4.6, -167], [0, 5.6, -185]], // Room 6 contact
-  [0.77, [5, 5.4, -180], [10, 4.6, -194]], // to guestbook door
-  [0.795, [10, 4.6, -191], [0, 6.8, -210]], // Room 7 guestbook, window ahead
+  [0.16, [0, 4.0, -26], [0, 3.8, -42]], // centred on the main door
+  [0.19, [0, 3.6, -33], [0, 3.8, -46]], // door opening ahead, dead centre
+  [0.202, [0, 3.6, -39.5], [0, 3.8, -54]], // THROUGH main door centre (x=0, z=-39.5)
+  [0.225, [0, 3.8, -47], [-8, 5.2, -54]], // inside Room 1, turn to projects
+  [0.26, [0, 5.4, -54], [-15.55, 5.65, -54]],
+  // 0.27-0.355 project override (camera turns around Room 1 walls);
+  // 0.375-0.465 cinema override
+  [0.362, [-10, 4.6, -58], [-10, 4.6, -66]], // line up on Room 2 door centre
+  [0.378, [-10, 4.6, -66], [-10, 4.8, -78]], // THROUGH door centre (x=-10, z=-66)
+  [0.392, [-10, 4.8, -72], [0, 5.6, -89]], // inside Room 2 (movies)
+  [0.472, [10, 4.6, -82], [10, 4.6, -90]], // line up on Room 3 door centre
+  [0.488, [10, 4.6, -90], [10, 4.8, -102]], // THROUGH door centre (x=10, z=-90)
+  [0.502, [8, 5.0, -97], [0, 5.4, -110]], // Room 3 office
+  [0.54, [-10, 4.6, -106], [-10, 4.6, -114]], // line up on Room 4 door centre
+  [0.556, [-10, 4.6, -114], [-10, 4.8, -126]], // THROUGH door centre (x=-10, z=-114)
+  [0.57, [-4, 5.2, -120], [-15.5, 5.6, -128]], // Room 4 history timeline (left wall)
+  [0.6, [-4, 5.2, -130], [-15.5, 5.6, -136]],
+  [0.622, [10, 4.6, -130], [10, 4.6, -138]], // line up on Room 5 door centre
+  [0.638, [10, 4.6, -138], [10, 4.8, -150]], // THROUGH door centre (x=10, z=-138)
+  [0.652, [8, 5.0, -145], [0, 5.6, -161]], // Room 5 services
+  [0.697, [-10, 4.6, -154], [-10, 4.6, -162]], // line up on Room 6 door centre
+  [0.713, [-10, 4.6, -162], [-10, 4.8, -174]], // THROUGH door centre (x=-10, z=-162)
+  [0.727, [-6, 5.0, -169], [0, 5.8, -185]], // Room 6 contact
+  [0.767, [10, 4.6, -178], [10, 4.6, -186]], // line up on guestbook door centre
+  [0.783, [10, 4.6, -186], [10, 5.2, -198]], // THROUGH door centre (x=10, z=-186)
+  [0.797, [6, 5.2, -193], [0, 6.8, -210]], // Room 7 guestbook, window ahead
   [0.83, [0, 6.2, -196], [0, 7.6, -224]],
   [0.875, [0, 7.4, -202], [0, 10, -246]], // rising to window
   [0.91, [0, 9.6, -218], [0, 12.5, -272]], // out the window to sky
@@ -155,8 +163,32 @@ function sampleSky(p: number, out: THREE.Color): number {
 /* movie posters on the back wall (scroll-driven). One shared layout   */
 /* so the camera stops line up with the frames exactly.                */
 /* ------------------------------------------------------------------ */
-const PROJECT_Z = [-48, -53.5, -59, -63.5]; // one poster per project
+/* Projects hang on THREE walls of Room 1 (left, back, right, front
+   beside the entrance) — the camera stands near the room centre and
+   turns around the room from one to the next. */
+const PROJECT_SPOTS: {
+  pos: [number, number, number];
+  rotY: number;
+  cam: [number, number, number];
+  tgt: [number, number, number];
+}[] = [
+  { pos: [-15.55, 5.7, -54], rotY: Math.PI / 2, cam: [-3.4, 5.5, -54], tgt: [-15.55, 5.65, -54] }, // left wall
+  { pos: [5, 5.7, -65.55], rotY: 0, cam: [5, 5.5, -52.5], tgt: [5, 5.65, -65.55] }, // back wall
+  { pos: [15.55, 5.7, -54], rotY: -Math.PI / 2, cam: [3.4, 5.5, -54], tgt: [15.55, 5.65, -54] }, // right wall
+  { pos: [7.5, 5.7, -42.45], rotY: Math.PI, cam: [7.5, 5.5, -55.5], tgt: [7.5, 5.65, -42.45] }, // front wall, beside entrance
+];
 const PROJECT_WALL_X = -15.55;
+/* Every palace door: wall z, centre x, and the scroll progress at
+   which the camera crosses it. Panels swing open just before that. */
+const DOORS = [
+  { z: -39.5, doorX: 0, cross: 0.202 },
+  { z: -66, doorX: -10, cross: 0.378 },
+  { z: -90, doorX: 10, cross: 0.488 },
+  { z: -114, doorX: -10, cross: 0.556 },
+  { z: -138, doorX: 10, cross: 0.638 },
+  { z: -162, doorX: -10, cross: 0.713 },
+  { z: -186, doorX: 10, cross: 0.783 },
+];
 function moviePosterPos(i: number): [number, number] {
   const col = i % 4;
   const row = Math.floor(i / 4);
@@ -236,7 +268,7 @@ function makeBillboardTexture() {
   ctx.fillText("React · Next.js · Chattogram", 256, 272);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 8;
+  tex.anisotropy = 4;
   return tex;
 }
 
@@ -335,7 +367,7 @@ function Landscape({ mobile }: { mobile: boolean }) {
     for (const tex of [grassMap, grassNormal]) {
       tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
       tex.repeat.set(64, 64);
-      tex.anisotropy = 8;
+      tex.anisotropy = 4;
     }
     grassMap.colorSpace = THREE.SRGBColorSpace;
     hillGrassMap.colorSpace = THREE.SRGBColorSpace;
@@ -444,7 +476,7 @@ function Landscape({ mobile }: { mobile: boolean }) {
            Densify with the model's OWN leaves geometry only: two
            extra leaves-only copies rotated around the trunk and
            slightly shrunk/lifted. No invented blobs. */
-        for (const [ry, s, dy] of [[0.7, 1.18, 0.05], [1.5, 1.12, 0.22], [2.15, 1.24, 0.1], [-0.8, 1.14, 0.3], [-1.6, 1.2, 0.15], [-2.4, 1.08, 0.45]] as const) {
+        for (const [ry, s, dy] of [[0.7, 1.18, 0.05], [2.15, 1.24, 0.1], [-1.6, 1.2, 0.15]] as const) {
           const extra = sakura.scene.clone(true);
           extra.traverse((o) => {
             if (/sandals|box002/i.test(o.name)) o.visible = false;
@@ -523,6 +555,25 @@ function Landscape({ mobile }: { mobile: boolean }) {
         <mesh key={x} position={[x, 0.05, -10]} receiveShadow>
           <boxGeometry args={[0.28, 0.1, 62]} />
           <meshStandardMaterial color="#d8c9a8" roughness={0.9} />
+        </mesh>
+      ))}
+      {/* front lawn: grass right up to the castle facade on both
+          sides of the road — no grey plot in front of the palace */}
+      {[-1, 1].map((side) => (
+        <mesh
+          key={`lawn${side}`}
+          rotation={[-Math.PI / 2, 0, 0]}
+          position={[side * 10.2, 0.14, -30]}
+          receiveShadow
+        >
+          <planeGeometry args={[16.8, 22]} />
+          <meshStandardMaterial
+            map={grassMap ?? undefined}
+            normalMap={grassNormal ?? undefined}
+            normalScale={new THREE.Vector2(0.5, 0.5)}
+            color="#9cc474"
+            roughness={1}
+          />
         </mesh>
       ))}
       {/* lamps both sides of the road, warm bulbs (few real lights) */}
@@ -806,7 +857,7 @@ function MeadowExtras({ mobile }: { mobile: boolean }) {
       });
       return clone;
     };
-    const flowers = Array.from({ length: mobile ? 8 : 18 }, (_, i) => {
+    const flowers = Array.from({ length: mobile ? 6 : 10 }, (_, i) => {
       const side = rand() > 0.5 ? 1 : -1;
       const useFlower = i % 2 === 0;
       const model = useFlower ? flower : plant;
@@ -869,7 +920,7 @@ function MeadowExtras({ mobile }: { mobile: boolean }) {
 
 function Petals({ mobile }: { mobile: boolean }) {
   const ref = useRef<THREE.Points>(null!);
-  const count = mobile ? 45 : 140;
+  const count = mobile ? 28 : 80;
   const { positions, speeds } = useMemo(() => {
     const rand = seeded(99);
     const positions = new Float32Array(count * 3);
@@ -969,7 +1020,7 @@ function CastlePalace({ mobile }: { mobile: boolean }) {
   });
   if (!scene) return null;
   return (
-    <group ref={gate} position={[0, 0, -91.6]}>
+    <group ref={gate} position={[0, -0.32, -91.6]}>
       <primitive object={scene} scale={[10, 10, 34.4]} />
     </group>
   );
@@ -988,7 +1039,7 @@ function makeSignTexture(text: string) {
   ctx.fillText(text.toUpperCase(), 512, 84);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 8;
+  tex.anisotropy = 4;
   return tex;
 }
 
@@ -1021,7 +1072,7 @@ function makePanelTexture(title: string, lines: string[], accent = "#c9973f") {
   );
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 8;
+  tex.anisotropy = 4;
   return tex;
 }
 
@@ -1092,7 +1143,7 @@ function FloatingNote({ mobile }: { mobile: boolean }) {
   useMemo(() => {
     if (!photo) return;
     photo.colorSpace = THREE.SRGBColorSpace;
-    photo.anisotropy = 8;
+    photo.anisotropy = 4;
   }, [photo]);
   useFrame((state) => {
     const t = state.clock.elapsedTime;
@@ -1130,6 +1181,63 @@ function FloatingNote({ mobile }: { mobile: boolean }) {
 /* ------------------------------------------------------------------ */
 /* Interior hall + poster lightbox wall                                */
 /* ------------------------------------------------------------------ */
+/* Wooden double doors that actually OPEN: panels start closed,
+   swing inward on their hinges as the camera approaches (scroll
+   progress just before the crossing), stay open while inside, and
+   close again if the visitor scrolls back out. */
+function DoorPanels({
+  z,
+  doorX,
+  cross,
+  woodMap,
+}: {
+  z: number;
+  doorX: number;
+  cross: number;
+  woodMap: THREE.Texture | null;
+}) {
+  const left = useRef<THREE.Group>(null!);
+  const right = useRef<THREE.Group>(null!);
+  const dw = 3.1;
+  useFrame(() => {
+    const p = scrollStore.progress;
+    // open over the approach, fully open before the camera crosses
+    const open = smooth01((p - (cross - 0.028)) / 0.02);
+    const angle = open * 1.92; // ~110 degrees, panels rest by the wall
+    if (left.current) left.current.rotation.y = angle;
+    if (right.current) right.current.rotation.y = -angle;
+  });
+  return (
+    <>
+      {([-1, 1] as const).map((side) => (
+        <group
+          key={side}
+          ref={side === -1 ? left : right}
+          position={[doorX + side * dw, 0, z - 0.3]}
+        >
+          <mesh position={[-side * (dw / 2), 3.6, 0]} castShadow>
+            <boxGeometry args={[dw, 7.2, 0.16]} />
+            <meshStandardMaterial map={woodMap ?? undefined} color="#7a5230" roughness={0.9} />
+          </mesh>
+          {/* panel moulding + iron ring handle near the meeting stile */}
+          <mesh position={[-side * (dw / 2), 5.1, 0.11]}>
+            <boxGeometry args={[dw - 0.7, 2.6, 0.05]} />
+            <meshStandardMaterial color="#66432a" roughness={0.95} />
+          </mesh>
+          <mesh position={[-side * (dw / 2), 1.9, 0.11]}>
+            <boxGeometry args={[dw - 0.7, 2.6, 0.05]} />
+            <meshStandardMaterial color="#66432a" roughness={0.95} />
+          </mesh>
+          <mesh position={[-side * (dw - 0.42), 3.7, 0.22]} rotation={[0, 0, 0]}>
+            <torusGeometry args={[0.21, 0.035, 8, 20]} />
+            <meshStandardMaterial color="#241a10" roughness={0.55} metalness={0.65} />
+          </mesh>
+        </group>
+      ))}
+    </>
+  );
+}
+
 function Hall({ mobile }: { mobile: boolean }) {
   const hallGroup = useRef<THREE.Group>(null!);
   /* Real TMDB poster images (w342, via CineOrbit) in the lightboxes */
@@ -1138,7 +1246,7 @@ function Hall({ mobile }: { mobile: boolean }) {
     if (!posterTextures) return;
     for (const tex of posterTextures) {
       tex.colorSpace = THREE.SRGBColorSpace;
-      tex.anisotropy = 8;
+      tex.anisotropy = 4;
     }
   }, [posterTextures]);
   const labelTextures = useMemo(
@@ -1169,7 +1277,7 @@ function Hall({ mobile }: { mobile: boolean }) {
     if (!projectMockups) return;
     for (const tex of projectMockups) {
       tex.colorSpace = THREE.SRGBColorSpace;
-      tex.anisotropy = 8;
+      tex.anisotropy = 4;
     }
   }, [projectMockups]);
   const projectTextures = useMemo(
@@ -1203,7 +1311,7 @@ function Hall({ mobile }: { mobile: boolean }) {
         ctx.fillText(pr.url.replace("https://", "").replace(/\/$/, ""), 256, 622);
         const tex = new THREE.CanvasTexture(c);
         tex.colorSpace = THREE.SRGBColorSpace;
-        tex.anisotropy = 8;
+        tex.anisotropy = 4;
         return tex;
       }),
     []
@@ -1237,7 +1345,7 @@ function Hall({ mobile }: { mobile: boolean }) {
     for (const tex of [woodMap, woodNormal]) {
       tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
       tex.repeat.set(4, 7);
-      tex.anisotropy = 8;
+      tex.anisotropy = 4;
     }
     woodMap.colorSpace = THREE.SRGBColorSpace;
   }, [woodMap, woodNormal]);
@@ -1247,9 +1355,9 @@ function Hall({ mobile }: { mobile: boolean }) {
     const c = document.createElement("canvas");
     c.width = c.height = 512;
     const ctx = c.getContext("2d")!;
-    ctx.fillStyle = "#6e5a44"; ctx.fillRect(0, 0, 512, 512);
+    ctx.fillStyle = "#17151a"; ctx.fillRect(0, 0, 512, 512);
     const rand = seeded(7);
-    const tones = ["#a68a64", "#9a7c58", "#b2946e", "#8f7350", "#ac8f68", "#97805e"];
+    const tones = ["#3d3944", "#332f3a", "#47424f", "#2c2932", "#403b47", "#37333e"];
     const bh = 64;
     for (let row = 0; row < 8; row++) {
       let x = row % 2 ? -70 : 0;
@@ -1270,8 +1378,8 @@ function Hall({ mobile }: { mobile: boolean }) {
     }
     const tex = new THREE.CanvasTexture(c);
     tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-    tex.repeat.set(7, 2.2);
-    tex.anisotropy = 8;
+    tex.repeat.set(16, 5);
+    tex.anisotropy = 4;
     tex.colorSpace = THREE.SRGBColorSpace;
     return tex;
   }, []);
@@ -1281,12 +1389,17 @@ function Hall({ mobile }: { mobile: boolean }) {
      iGauravRajput (CC BY 4.0), optimised 2.95MB->69KB, 5.28MB->355KB */
   const deskModel = useSafeGLTF("/models/old-table.glb");
   const chairModel = useSafeGLTF("/models/mosswood-chair.glb");
-  const deskScene = useMemo(() => {
-    if (!deskModel) return null;
-    const clone = deskModel.scene.clone(true);
-    clone.traverse((o) => { if ((o as THREE.Mesh).isMesh) { o.castShadow = true; o.receiveShadow = true; } });
-    return clone;
-  }, [deskModel]);
+  const deskScenes = useMemo(
+    () =>
+      !deskModel
+        ? []
+        : [0, 1, 2].map(() => {
+            const clone = deskModel.scene.clone(true);
+            clone.traverse((o) => { if ((o as THREE.Mesh).isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+            return clone;
+          }),
+    [deskModel]
+  );
   /* Victorian Bookshelf by Jonnie (CC Attribution), 6.4 MB -> 197 KB */
   const shelfModel = useSafeGLTF("/models/victorian-bookshelf.glb");
   const shelfScenes = useMemo(
@@ -1304,7 +1417,7 @@ function Hall({ mobile }: { mobile: boolean }) {
     () =>
       !chairModel
         ? []
-        : [0, 1].map(() => {
+        : [0, 1, 2, 3, 4, 5].map(() => {
         const clone = chairModel.scene.clone(true);
         clone.traverse((o) => { if ((o as THREE.Mesh).isMesh) { o.castShadow = true; o.receiveShadow = true; } });
         return clone;
@@ -1395,16 +1508,16 @@ function Hall({ mobile }: { mobile: boolean }) {
     const p = scrollStore.progress;
     const warm = THREE.MathUtils.clamp((p - 0.13) / 0.08, 0, 1);
     entranceLights.current.forEach((l, i) => {
-      if (l) l.intensity = warm * (i === 0 ? 260 : 170);
+      if (l) l.intensity = warm * (i === 0 ? 130 : 80);
     });
     archMats.current.forEach((m) => { if (m) m.opacity = warm * 0.95; });
-    if (hallAmbient.current) hallAmbient.current.intensity = 0.32 + warm * 0.25;
+    if (hallAmbient.current) hallAmbient.current.intensity = 0.2 + warm * 0.12;
     // Interior rooms: hidden from hero views, revealed through the
     // main door on approach, and kept until the camera has flown
     // out of the guestbook window. Fully enclosed — walls, ceiling
     // and floor all around, so no outside ever shows inside.
     if (hallGroup.current)
-      hallGroup.current.visible = scrollStore.progress > 0.14 && scrollStore.progress < 0.925;
+      hallGroup.current.visible = scrollStore.progress > 0.12 && scrollStore.progress < 0.925;
     const t = state.clock.elapsedTime;
     lanternRefs.current.forEach((g, i) => {
       if (!g) return;
@@ -1416,10 +1529,10 @@ function Hall({ mobile }: { mobile: boolean }) {
     <group ref={hallGroup}>
       {/* warm interior fill per room so nothing reads near-black */}
       {[-54, -78, -102, -126, -150, -174].map((z) => (
-        <pointLight key={z} position={[0, 8.5, z]} intensity={140} distance={46} decay={1.8} color="#ffd2a0" />
+        <pointLight key={z} position={[0, 8.5, z]} intensity={98} distance={38} decay={1.8} color="#ffd2a0" />
       ))}
-      <pointLight position={[0, 8.5, -198]} intensity={80} distance={46} decay={1.8} color="#cdd8ff" />
-      <ambientLight ref={hallAmbient} intensity={0.32} color="#ffe3c2" />
+      <pointLight position={[0, 8.5, -198]} intensity={42} distance={34} decay={1.8} color="#cdd8ff" />
+      <ambientLight ref={hallAmbient} intensity={0.2} color="#cdb894" />
       {/* ===== Palace interior: seven enclosed rooms in a row =====
           1 Projects, 2 Movies, 3 Office, 4 History+Skills,
           5 Services, 6 Contact, 7 Guestbook (tall window in the
@@ -1451,7 +1564,7 @@ function Hall({ mobile }: { mobile: boolean }) {
       {[-16, 16].map((x) => (
         <mesh key={x} position={[x, 6, -126]} receiveShadow>
           <boxGeometry args={[0.6, 12, 172]} />
-          <meshStandardMaterial map={stoneMap} color="#cbb491" roughness={1} />
+          <meshStandardMaterial map={stoneMap} color="#b0aab8" roughness={1} />
         </mesh>
       ))}
       {/* warm wood wainscot paneling along side walls */}
@@ -1476,15 +1589,12 @@ function Hall({ mobile }: { mobile: boolean }) {
           Room2->3 (x=10). Segments + lintel leave a real opening
           the camera passes through; open wooden door panels and a
           room sign over each arch. */}
-      {([
-        { z: -42, doorX: 0, sign: signTextures.work },
-        { z: -66, doorX: -10, sign: signTextures.cinema },
-        { z: -90, doorX: 10, sign: signTextures.office },
-        { z: -114, doorX: -10, sign: signTextures.history },
-        { z: -138, doorX: 10, sign: signTextures.services },
-        { z: -162, doorX: -10, sign: signTextures.contact },
-        { z: -186, doorX: 10, sign: signTextures.guest },
-      ]).map(({ z, doorX, sign }) => {
+      {DOORS.map(({ z, doorX, cross }, di) => {
+        const sign = [
+          signTextures.work, signTextures.cinema, signTextures.office,
+          signTextures.history, signTextures.services, signTextures.contact,
+          signTextures.guest,
+        ][di];
         const dw = 3.1; // half door width
         const leftW = doorX - dw + 16;
         const rightW = 16 - (doorX + dw);
@@ -1492,15 +1602,15 @@ function Hall({ mobile }: { mobile: boolean }) {
           <group key={z}>
             <mesh position={[-16 + leftW / 2, 6, z]} receiveShadow>
               <boxGeometry args={[leftW, 12, 0.6]} />
-              <meshStandardMaterial map={stoneMap} color="#cbb491" roughness={1} />
+              <meshStandardMaterial map={stoneMap} color="#b0aab8" roughness={1} />
             </mesh>
             <mesh position={[16 - rightW / 2, 6, z]} receiveShadow>
               <boxGeometry args={[rightW, 12, 0.6]} />
-              <meshStandardMaterial map={stoneMap} color="#cbb491" roughness={1} />
+              <meshStandardMaterial map={stoneMap} color="#b0aab8" roughness={1} />
             </mesh>
             <mesh position={[doorX, 10.1, z]}>
               <boxGeometry args={[dw * 2, 3.8, 0.6]} />
-              <meshStandardMaterial map={stoneMap} color="#cbb491" roughness={1} />
+              <meshStandardMaterial map={stoneMap} color="#b0aab8" roughness={1} />
             </mesh>
             {/* arch trim */}
             {[-dw, dw].map((dx) => (
@@ -1513,15 +1623,8 @@ function Hall({ mobile }: { mobile: boolean }) {
               <boxGeometry args={[dw * 2 + 0.3, 0.3, 0.14]} />
               <meshStandardMaterial color="#8a6a45" roughness={0.85} />
             </mesh>
-            {/* open wooden door panels */}
-            {[-1, 1].map((side) => (
-              <group key={side} position={[doorX + side * dw, 0, z - 0.3]} rotation={[0, side * -0.9, 0]}>
-                <mesh position={[-side * (dw / 2), 3.6, 0]} castShadow>
-                  <boxGeometry args={[dw, 7.2, 0.16]} />
-                  <meshStandardMaterial map={woodMap ?? undefined} color="#7a5230" roughness={0.9} />
-                </mesh>
-              </group>
-            ))}
+            {/* double doors: closed, swing open on approach */}
+            <DoorPanels z={z} doorX={doorX} cross={cross} woodMap={woodMap} />
             {/* room sign over the arch */}
             <mesh position={[doorX, 9.35, z + 0.36]}>
               <planeGeometry args={[7.6, 0.95]} />
@@ -1537,16 +1640,16 @@ function Hall({ mobile }: { mobile: boolean }) {
         {[-9.75, 9.75].map((x) => (
           <mesh key={x} position={[x, 6, -210]} receiveShadow>
             <boxGeometry args={[12.5, 12, 0.6]} />
-            <meshStandardMaterial map={stoneMap} color="#bfa67f" roughness={1} />
+            <meshStandardMaterial map={stoneMap} color="#9d98a8" roughness={1} />
           </mesh>
         ))}
         <mesh position={[0, 10.6, -210]}>
           <boxGeometry args={[7, 2.8, 0.6]} />
-          <meshStandardMaterial map={stoneMap} color="#bfa67f" roughness={1} />
+          <meshStandardMaterial map={stoneMap} color="#9d98a8" roughness={1} />
         </mesh>
         <mesh position={[0, 0.55, -210]}>
           <boxGeometry args={[7, 1.1, 0.6]} />
-          <meshStandardMaterial map={stoneMap} color="#bfa67f" roughness={1} />
+          <meshStandardMaterial map={stoneMap} color="#9d98a8" roughness={1} />
         </mesh>
         {/* window frame + mullions */}
         {[-3.5, 3.5].map((x) => (
@@ -1575,12 +1678,12 @@ function Hall({ mobile }: { mobile: boolean }) {
       <pointLight ref={(el) => { entranceLights.current[0] = el; }} position={[0, 6.5, -48]} intensity={0} distance={42} decay={1.7} color="#ffb45e" />
       <pointLight ref={(el) => { entranceLights.current[1] = el; }} position={[0, 6, -36]} intensity={0} distance={32} decay={1.8} color="#ffc98a" />
       {[-3.25, 3.25].map((x, i) => (
-        <mesh key={x} position={[x, 4.1, -41.6]}>
+        <mesh key={x} position={[x, 4.1, -39.1]}>
           <boxGeometry args={[0.18, 8.2, 0.18]} />
           <meshBasicMaterial ref={(el) => { archMats.current[i] = el; }} color="#ffb45e" transparent opacity={0} toneMapped={false} fog={false} />
         </mesh>
       ))}
-      <mesh position={[0, 8.3, -41.6]}>
+      <mesh position={[0, 8.3, -39.1]}>
         <boxGeometry args={[6.7, 0.18, 0.18]} />
         <meshBasicMaterial ref={(el) => { archMats.current[2] = el; }} color="#ffb45e" transparent opacity={0} toneMapped={false} fog={false} />
       </mesh>
@@ -1608,21 +1711,30 @@ function Hall({ mobile }: { mobile: boolean }) {
           <sprite position={[0, -3.1, 0]} scale={[2.7, 2.7, 1]}>
             <spriteMaterial map={glowTex} transparent opacity={0.6} depthWrite={false} fog={false} />
           </sprite>
-          {(i % 2 === 1) && (
-            <pointLight
-              position={[0, -3.15, 0]}
-              intensity={130}
-              distance={42}
-              decay={1.9}
-              color="#ffc27d"
-            />
-          )}
+          {/* no per-lantern point lights: room lights fill (perf) */}
         </group>
       ))}
-      {/* desk + chairs at the side of the hall */}
-      {deskScene && (
+      {/* Room 1 centre: showcase table + chairs (projects are on
+          the walls around it) */}
+      {deskScenes[1] && (
+        <group position={[0, 0, -54]} rotation={[0, 0.15, 0]}>
+          <primitive object={deskScenes[1]} scale={0.035} />
+        </group>
+      )}
+      {chairScenes[2] && (
+        <group position={[-3.2, 0, -51.6]} rotation={[0, 2.6, 0]} scale={2.1}>
+          <primitive object={chairScenes[2]} position={[0, 0.476, 0]} />
+        </group>
+      )}
+      {chairScenes[3] && (
+        <group position={[3.4, 0, -56.6]} rotation={[0, -0.7, 0]} scale={2.1}>
+          <primitive object={chairScenes[3]} position={[0, 0.476, 0]} />
+        </group>
+      )}
+      {/* Room 3 office desk + chairs */}
+      {deskScenes[0] && (
         <group position={[6, 0, -104]} rotation={[0, -0.4, 0]}>
-          <primitive object={deskScene} scale={0.035} />
+          <primitive object={deskScenes[0]} scale={0.035} />
         </group>
       )}
       {chairScenes[0] && (
@@ -1633,6 +1745,46 @@ function Hall({ mobile }: { mobile: boolean }) {
       {chairScenes[1] && (
         <group position={[9.5, 0, -106]} rotation={[0, 2.6, 0]} scale={2.1}>
           <primitive object={chairScenes[1]} position={[0, 0.476, 0]} />
+        </group>
+      )}
+      {/* Room 3 rest corner: BED PLACEHOLDER — rug + low platform +
+          headboard outline kept clear for the owner's bed model */}
+      <group position={[-10.5, 0, -103]}>
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.12, 0]} receiveShadow>
+          <planeGeometry args={[7.6, 10.4]} />
+          <meshStandardMaterial color="#5d4a6e" roughness={1} />
+        </mesh>
+        <mesh position={[0, 0.42, 0]} castShadow receiveShadow>
+          <boxGeometry args={[5.6, 0.65, 8.6]} />
+          <meshStandardMaterial map={woodMap ?? undefined} color="#8a5f38" roughness={0.9} />
+        </mesh>
+        <mesh position={[0, 0.95, 0.4]} castShadow>
+          <boxGeometry args={[5.2, 0.45, 7.6]} />
+          <meshStandardMaterial color="#e8ddc8" roughness={1} />
+        </mesh>
+        <mesh position={[0, 1.35, 3.1]}>
+          <boxGeometry args={[4.4, 0.35, 1.5]} />
+          <meshStandardMaterial color="#f6efdd" roughness={1} />
+        </mesh>
+        <mesh position={[0, 2.1, 4.35]} castShadow>
+          <boxGeometry args={[5.6, 3.6, 0.28]} />
+          <meshStandardMaterial map={woodMap ?? undefined} color="#6e4c2c" roughness={0.9} />
+        </mesh>
+      </group>
+      {/* Room 5/6 side tables + chairs so no room reads empty */}
+      {deskScenes[2] && (
+        <group position={[-11, 0, -152]} rotation={[0, 0.5, 0]}>
+          <primitive object={deskScenes[2]} scale={0.032} />
+        </group>
+      )}
+      {chairScenes[4] && (
+        <group position={[-8.2, 0, -150]} rotation={[0, 2.4, 0]} scale={2.1}>
+          <primitive object={chairScenes[4]} position={[0, 0.476, 0]} />
+        </group>
+      )}
+      {chairScenes[5] && (
+        <group position={[11.5, 0, -176]} rotation={[0, -2.2, 0]} scale={2.1}>
+          <primitive object={chairScenes[5]} position={[0, 0.476, 0]} />
         </group>
       )}
       {/* victorian bookshelves against hall side walls */}
@@ -1683,8 +1835,8 @@ function Hall({ mobile }: { mobile: boolean }) {
       {projects.map((pr, i) => (
         <group
           key={pr.name}
-          position={[PROJECT_WALL_X, 5.7, PROJECT_Z[i]]}
-          rotation={[0, Math.PI / 2, 0]}
+          position={PROJECT_SPOTS[i].pos}
+          rotation={[0, PROJECT_SPOTS[i].rotY, 0]}
         >
           {/* wall-mount brackets: frame back sits flush on the wall
               (inner wall face x=-15.7), never floating */}
@@ -1805,7 +1957,7 @@ function NightSky({ mobile }: { mobile: boolean }) {
     });
     return clone;
   }, [sky]);
-  const count = mobile ? 190 : 480;
+  const count = mobile ? 140 : 300;
   const positions = useMemo(() => {
     const rand = seeded(1234);
     const arr = new Float32Array(count * 3);
@@ -2117,11 +2269,8 @@ function Rig({ mobile }: { mobile: boolean }) {
   const tgt = useMemo(() => new THREE.Vector3(), []);
   const sky = useMemo(() => new THREE.Color("#b9cdd8"), []);
   // project-wall focus: damped so arrow clicks glide, never jump
-  const focusPos = useMemo(() => new THREE.Vector3(-6.8, 5.5, PROJECT_Z[0]), []);
-  const focusTgt = useMemo(
-    () => new THREE.Vector3(PROJECT_WALL_X, 5.65, PROJECT_Z[0]),
-    []
-  );
+  const focusPos = useMemo(() => new THREE.Vector3(...PROJECT_SPOTS[0].cam), []);
+  const focusTgt = useMemo(() => new THREE.Vector3(...PROJECT_SPOTS[0].tgt), []);
   const wantPos = useMemo(() => new THREE.Vector3(), []);
   const wantTgt = useMemo(() => new THREE.Vector3(), []);
   const sun = useRef<THREE.DirectionalLight>(null!);
@@ -2166,11 +2315,17 @@ function Rig({ mobile }: { mobile: boolean }) {
     const wProject =
       smooth01((p - 0.26) / 0.03) * (1 - smooth01((p - 0.355) / 0.02));
     if (wProject > 0.001) {
-      const zi = PROJECT_Z[
-        THREE.MathUtils.clamp(scrollStore.projectIndex, 0, PROJECT_Z.length - 1)
+      const spot = PROJECT_SPOTS[
+        THREE.MathUtils.clamp(scrollStore.projectIndex, 0, PROJECT_SPOTS.length - 1)
       ];
-      wantPos.set(portrait ? -4.0 : -6.8, portrait ? 6.4 : 5.5, zi);
-      wantTgt.set(PROJECT_WALL_X, portrait ? 6.0 : 5.65, portrait ? zi : zi - 2.4);
+      // portrait: stand nearer the room centre so the whole frame fits
+      const pull = portrait ? 0.72 : 0;
+      wantPos.set(
+        THREE.MathUtils.lerp(spot.cam[0], 0, pull),
+        portrait ? 6.3 : spot.cam[1],
+        THREE.MathUtils.lerp(spot.cam[2], -54, pull)
+      );
+      wantTgt.set(spot.tgt[0], portrait ? 6.0 : spot.tgt[1], spot.tgt[2]);
       const lambda = reduced ? 14 : 2.6;
       focusPos.x = THREE.MathUtils.damp(focusPos.x, wantPos.x, lambda, delta);
       focusPos.y = THREE.MathUtils.damp(focusPos.y, wantPos.y, lambda, delta);
@@ -2246,7 +2401,7 @@ function Rig({ mobile }: { mobile: boolean }) {
         intensity={2.3}
         color="#fff2dd"
         castShadow
-        shadow-mapSize={mobile ? [512, 512] : [1024, 1024]}
+        shadow-mapSize={mobile ? [256, 256] : [512, 512]}
         shadow-camera-left={-42}
         shadow-camera-right={42}
         shadow-camera-top={42}
@@ -2266,7 +2421,7 @@ export default function Scene({ mobile }: { mobile: boolean }) {
   const [stage, setStage] = useState(0);
   useFrame(() => {
     const p = scrollStore.progress;
-    const next = p > 0.6 ? 4 : p > 0.42 ? 3 : p > 0.16 ? 2 : p > 0.03 ? 1 : 0;
+    const next = p > 0.6 ? 4 : p > 0.42 ? 3 : p > 0.12 ? 2 : p > 0.03 ? 1 : 0;
     if (next > stage) setStage(next);
   });
   return (
