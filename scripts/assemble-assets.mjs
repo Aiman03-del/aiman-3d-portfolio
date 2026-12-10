@@ -41,6 +41,11 @@ const REMOVED = new Set([
   "public/posters/peaky-blinders.webp",
   "public/posters/the-office.webp",
   "public/models/sunset-skybox.glb", // pink sky removed, replaced by Barcelona morning pano
+  "public/models/fireball-sun.glb", // sun removed 2026-12-10
+  "public/models/grass-tufts.glb", // read as black debris, removed
+  "public/models/historic-pillar.glb", // pillars removed
+  "public/models/rocks.glb", // unused
+  "public/freshhire.png", // superseded by webp/mockups
 ]);
 for (const p of REMOVED) if (existsSync(p)) unlinkSync(p);
 

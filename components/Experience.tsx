@@ -483,9 +483,16 @@ export default function Experience() {
         <div className="canvas-wrap">
           <Canvas
             shadows
-            dpr={mobile ? [1, 1.25] : [1, 1.5]}
-            gl={{ antialias: !mobile, powerPreference: mobile ? "default" : "high-performance" }}
-            onCreated={({ gl }) => { gl.toneMappingExposure = 1.12; }}
+            dpr={mobile ? [1, 1] : [1, 1.25]}
+            gl={{ antialias: !mobile, powerPreference: "high-performance", stencil: false }}
+            onCreated={({ gl }) => {
+              gl.toneMappingExposure = 1.12;
+              // Shadow map re-renders only when Rig asks (outdoors,
+              // every few frames) — indoors it stays frozen, which
+              // removes a full extra scene render per frame.
+              gl.shadowMap.autoUpdate = false;
+              gl.shadowMap.needsUpdate = true;
+            }}
             camera={{ fov: mobile ? 64 : 46, near: 0.1, far: 420, position: [0, 5.6, 27] }}
           >
             <Suspense fallback={null}>

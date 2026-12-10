@@ -2103,6 +2103,7 @@ function Hall({ mobile }: { mobile: boolean }) {
     []
   );
   const entranceLights = useRef<(THREE.PointLight | null)[]>([]);
+  const roomLights = useRef<(THREE.PointLight | null)[]>([]);
   const archMats = useRef<(THREE.MeshBasicMaterial | null)[]>([]);
   const hallAmbient = useRef<THREE.AmbientLight>(null!);
   useFrame((state) => {
@@ -2115,6 +2116,10 @@ function Hall({ mobile }: { mobile: boolean }) {
     });
     archMats.current.forEach((m) => { if (m) m.opacity = warm * 0.95; });
     if (hallAmbient.current) hallAmbient.current.intensity = 0.2 + warm * 0.12;
+    // Only the current + next room point lights stay on (7 -> 2 active):
+    // every lit point light taxes every fragment on screen.
+    const roomIdx = p < 0.37 ? 0 : p < 0.475 ? 1 : p < 0.555 ? 2 : p < 0.635 ? 3 : p < 0.705 ? 4 : p < 0.775 ? 5 : 6;
+    roomLights.current.forEach((l, i) => { if (l) l.visible = i === roomIdx || i === roomIdx + 1; });
     // Interior rooms: hidden from hero views, revealed through the
     // main door on approach, and kept until the camera has flown
     // out of the guestbook window. Fully enclosed — walls, ceiling
@@ -2131,10 +2136,10 @@ function Hall({ mobile }: { mobile: boolean }) {
   return (
     <group ref={hallGroup}>
       {/* warm interior fill per room so nothing reads near-black */}
-      {[-54, -78, -102, -126, -150, -174].map((z) => (
-        <pointLight key={z} position={[0, 8.5, z]} intensity={98} distance={38} decay={1.8} color="#ffd2a0" />
+      {[-54, -78, -102, -126, -150, -174].map((z, i) => (
+        <pointLight key={z} ref={(el) => { roomLights.current[i] = el; }} position={[0, 8.5, z]} intensity={98} distance={38} decay={1.8} color="#ffd2a0" />
       ))}
-      <pointLight position={[-6, 7.5, -198]} intensity={85} distance={34} decay={1.8} color="#cdd8ff" />
+      <pointLight ref={(el) => { roomLights.current[6] = el; }} position={[-6, 7.5, -198]} intensity={85} distance={34} decay={1.8} color="#cdd8ff" />
       <ambientLight ref={hallAmbient} intensity={0.2} color="#cdb894" />
       {/* ===== Palace interior: seven enclosed rooms in a row =====
           1 Projects, 2 Movies, 3 Office, 4 History+Skills,
@@ -3037,7 +3042,8 @@ function Birds() {
 /* Camera rig + atmosphere                                             */
 /* ------------------------------------------------------------------ */
 function Rig({ mobile }: { mobile: boolean }) {
-  const { camera, scene } = useThree();
+  const { camera, scene, gl } = useThree();
+  const frameNo = useRef(0);
   const smooth = useRef(0);
   const pos = useMemo(() => new THREE.Vector3(), []);
   const tgt = useMemo(() => new THREE.Vector3(), []);
@@ -3237,6 +3243,10 @@ function Rig({ mobile }: { mobile: boolean }) {
     const night =
       THREE.MathUtils.clamp((p - 0.775) / 0.05, 0, 1) *
       THREE.MathUtils.clamp((0.905 - p) / 0.04, 0, 1);
+    // Shadow map: refresh every 3rd frame outdoors (walker/trees move),
+    // frozen indoors where the sun is dim anyway — big GPU saving.
+    frameNo.current++;
+    if (p < 0.23 && frameNo.current % 3 === 0) gl.shadowMap.needsUpdate = true;
     sun.current.intensity = (0.25 + day * 2.45 + sunset * 1.9) * (1 - night * 0.85);
     sun.current.color.set(sunset > 0.4 ? "#ffb37c" : "#fff2dd");
     hemi.current.intensity = (0.32 + day * 0.5 + sunset * 0.3) * (1 - night * 0.8);
@@ -3434,7 +3444,9 @@ export default function Scene({ mobile }: { mobile: boolean }) {
   const [stage, setStage] = useState(0);
   useFrame(() => {
     const p = scrollStore.progress;
-    const next = p > 0.6 ? 4 : p > 0.42 ? 3 : p > 0.02 ? 2 : p > 0.01 ? 1 : 0;
+    // Mount each heavy stage only shortly before it is reached, so the
+    // hero/road never compete with hall/night/finale downloads + parse.
+    const next = p > 0.78 ? 4 : p > 0.68 ? 3 : p > 0.12 ? 2 : p > 0.01 ? 1 : 0;
     if (next > stage) setStage(next);
   });
   return (
@@ -3448,15 +3460,15 @@ export default function Scene({ mobile }: { mobile: boolean }) {
         <Group label="billboard"><Billboard mobile={mobile} /></Group>
         <Group label="floating-note"><FloatingNote mobile={mobile} /></Group>
       </StageGate>
-      <Group label="entrance-facade"><EntranceFacade /></Group>
-      <Group label="walker"><Walker /></Group>
+      <StageGate max={0.3}><Group label="entrance-facade"><EntranceFacade /></Group></StageGate>
+      <StageGate max={0.21}><Group label="walker"><Walker /></Group></StageGate>
       <StageGate max={0.225}><Group label="petals"><Petals mobile={mobile} /></Group></StageGate>
       {stage >= 1 && (
-        <>
+        <StageGate max={0.225}>
           <Group label="meadow-ground"><MeadowGround mobile={mobile} /></Group>
           <Group label="meadow"><MeadowExtras mobile={mobile} /></Group>
           <StageGate max={0.095}><Group label="benches"><Benches /></Group></StageGate>
-        </>
+        </StageGate>
       )}
       {stage >= 2 && <Group label="hall"><Hall mobile={mobile} /></Group>}
       {stage >= 3 && <StageGate max={0.92}><Group label="night-sky"><NightSky mobile={mobile} /></Group></StageGate>}
