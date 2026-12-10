@@ -6,7 +6,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { useGLTF, useTexture } from "@react-three/drei";
 import SafeBoundary from "./ErrorBoundary";
 import { scrollStore } from "@/lib/store";
-import { favourites } from "@/lib/data";
+import { favourites, projects } from "@/lib/data";
 
 
 /* ------------------------------------------------------------------ */
@@ -77,12 +77,16 @@ function StageGate({ min = 0, max = 1, children }: { min?: number; max?: number;
 /* ------------------------------------------------------------------ */
 const KEYS: [number, [number, number, number], [number, number, number]][] = [
   [0.0, [0, 5.0, 17], [0, 3.1, -30]], // hero hillside — tight mobile framing, less empty sky
-  [0.13, [0, 5.6, 2], [0, 4.2, -36]], // approaching the chapel
-  [0.25, [0, 5.4, -38], [0, 4.8, -84]], // through the church, toward the hall
+  [0.13, [0, 5.2, -4], [0, 4.2, -40]], // down the lamp-lit road to the church
+  [0.185, [0, 4.0, -24], [0, 3.8, -58]], // at the front door, centred on it
+  [0.25, [0, 5.2, -42], [0, 4.8, -84]], // through the door, road on to the castle/hall
   [0.31, [0, 5.9, -53], [0, 5.5, -100]], // gliding through the hall entrance arch
   [0.37, [0, 5.6, -64], [0, 5.4, -102]], // inside the hall — selected work
-  [0.5, [-1.0, 5.4, -76], [0.3, 5.6, -104]], // poster wall pan →
-  [0.61, [1.0, 5.4, -76], [-0.3, 5.6, -104]], // ← poster wall pan
+  // 0.37-0.47 the project-wall override (Rig) walks the left wall by
+  // arrow clicks; 0.475-0.64 the cinema override visits each movie
+  // poster by scroll. These keys are just the blend in/out anchors.
+  [0.47, [0, 5.6, -70], [0, 5.5, -104]], // turning to the poster wall
+  [0.66, [0, 7.6, -90], [0, 11, -150]], // leaving the hall, rising
   [0.72, [0, 12.5, -90], [4, 34, -160]], // rising to the night sky
   [0.84, [0, 14, -138], [0, 11, -196]], // sunset clouds
   [0.93, [3, 12.8, -162], [0, 12, -200]], // plane approach
@@ -95,8 +99,8 @@ const SKY: [number, string, number][] = [
   [0.2, "#c3cfd2", 0.5],
   [0.29, "#9a7350", 0.34], // warm glow spilling from the hall entrance
   [0.37, "#5a4632", 0.24],
-  [0.58, "#33291f", 0.18],
-  [0.66, "#10182e", 0.09],
+  [0.64, "#33291f", 0.18],
+  [0.705, "#10182e", 0.09],
   [0.72, "#070d1a", 0.05],
   [0.84, "#e8a37c", 0.32],
   [1.0, "#f2b183", 0.38],
@@ -133,6 +137,23 @@ function sampleSky(p: number, out: THREE.Color): number {
   _c2.set(c1);
   out.copy(_c1).lerp(_c2, t);
   return THREE.MathUtils.lerp(e0, e1, t);
+}
+
+/* ------------------------------------------------------------------ */
+/* Wall galleries: projects on the hall's left wall (arrow-driven),    */
+/* movie posters on the back wall (scroll-driven). One shared layout   */
+/* so the camera stops line up with the frames exactly.                */
+/* ------------------------------------------------------------------ */
+const PROJECT_Z = [-64, -72, -80, -88]; // one poster per project
+const PROJECT_WALL_X = -15.55;
+function moviePosterPos(i: number): [number, number] {
+  const col = i % 5;
+  const row = Math.floor(i / 5);
+  return [-10.4 + col * 5.2, row === 0 ? 7.6 : 3.6];
+}
+function smooth01(t: number) {
+  const c = THREE.MathUtils.clamp(t, 0, 1);
+  return c * c * (3 - 2 * c);
 }
 
 /* ------------------------------------------------------------------ */
@@ -281,7 +302,7 @@ function DaySky() {
   );
 }
 
-function Landscape() {
+function Landscape({ mobile }: { mobile: boolean }) {
   /* User's tileable grass texture (CC BY 4.0 by Aartee, extracted from
      "Generic grass" GLB, 512px WebP) as the grass floor. */
   const grassTextures = useSafeTextures([
@@ -309,11 +330,31 @@ function Landscape() {
     hillGrassMap.colorSpace = THREE.SRGBColorSpace;
   }, [grassMap, grassNormal, hillGrassMap]);
   const sakura = useSafeGLTF("/models/sakura-tree.glb");
+  /* Street Lamp by kotelev (CC Attribution) lining the road */
+  const roadLamp = useSafeGLTF("/models/street-lamp.glb");
+  const roadLamps = useMemo(() => {
+    if (!roadLamp) return [];
+    const out: { clone: THREE.Object3D; pos: [number, number, number]; light: boolean }[] = [];
+    for (let i = 0; i < 8; i++) {
+      for (const side of [-1, 1]) {
+        const clone = roadLamp.scene.clone(true);
+        clone.traverse((o) => {
+          if ((o as THREE.Mesh).isMesh) o.castShadow = true;
+        });
+        out.push({
+          clone,
+          pos: [side * 2.7, 0, 12 - i * 8],
+          light: i % 3 === 1 && side === 1,
+        });
+      }
+    }
+    return out;
+  }, [roadLamp]);
   const stones = useSafeGLTF("/models/stepping-stones.glb");
   const stonePath = useMemo(() => {
     if (!stones) return [];
     const rand = seeded(77);
-    return Array.from({ length: 20 }, (_, i) => {
+    return Array.from({ length: 27 }, (_, i) => {
       const clone = stones.scene.clone(true);
       clone.traverse((o) => {
         if ((o as THREE.Mesh).isMesh) o.receiveShadow = true;
@@ -333,16 +374,25 @@ function Landscape() {
     const spots: [number, number][] = [
       [-6.8, -5], [7.2, -7], [-8.2, -12], [8.8, -15],
       [-9.6, -19], [10.2, -22], [-11, -26], [11.5, -28],
+      // road rows: pairs flanking the road, church door -> castle
+      [-5.4, 6], [5.6, 3], [-5.6, -38], [5.6, -40],
+      [-6.2, -46], [6.2, -48],
     ];
     for (const [x, z] of spots) {
       list.push({
-        pos: [x + (rand() - 0.5) * 3, -0.35, z + (rand() - 0.5) * 3],
-        scale: 1.55 + rand() * 0.75,
+        // portrait: pull the sakura rows inward — at desktop x they sit
+        // outside the narrow horizontal FOV and the hero loses its frame
+        pos: [
+          x * (mobile ? 0.68 : 1) + (rand() - 0.5) * 2,
+          -0.35,
+          z + (mobile ? -7 : 0) + (rand() - 0.5) * 3,
+        ],
+        scale: (1.55 + rand() * 0.75) * (mobile ? 0.82 : 1),
         rot: rand() * Math.PI * 2,
       });
     }
     return list;
-  }, []);
+  }, [mobile]);
 
   const treeClones = useMemo(
     () =>
@@ -414,11 +464,93 @@ function Landscape() {
           />
         </mesh>
       ))}
-      {/* dirt strip + slate stepping stones (CC BY by Oyugi Mark) to the chapel */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.015, -7]} receiveShadow>
-        <planeGeometry args={[1.9, 54]} />
-        <meshStandardMaterial color="#8a7a5c" roughness={1} />
+      {/* the road: foreground -> church front door -> on behind the
+          church to the castle. Warm stone strip, pale kerbs, slate
+          stepping stones (CC BY by Oyugi Mark) down the middle. */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.015, -16]} receiveShadow>
+        <planeGeometry args={[3.4, 76]} />
+        <meshStandardMaterial color="#a58d68" roughness={1} />
       </mesh>
+      {[-1.82, 1.82].map((x) => (
+        <mesh key={x} position={[x, 0.05, -16]} receiveShadow>
+          <boxGeometry args={[0.28, 0.1, 76]} />
+          <meshStandardMaterial color="#d8c9a8" roughness={0.9} />
+        </mesh>
+      ))}
+      {/* lamps both sides of the road, warm bulbs (few real lights) */}
+      {roadLamps.map((l, i) => (
+        <group key={`rl${i}`} position={l.pos}>
+          <primitive object={l.clone} position={[0.42, 0.4, -0.29]} scale={21} />
+          <mesh position={[0, 1.4, 0]}>
+            <sphereGeometry args={[0.11, 14, 12]} />
+            <meshStandardMaterial color="#ffe3b0" emissive="#ffb45e" emissiveIntensity={3.4} />
+          </mesh>
+          {l.light && (
+            <pointLight position={[0, 1.4, 0]} intensity={12} distance={12} decay={1.9} color="#ffc27d" />
+          )}
+        </group>
+      ))}
+      {/* flower beds edging the road: colourful instanced blooms */}
+      <instancedMesh
+        ref={(mesh) => {
+          if (!mesh) return;
+          const m = new THREE.Matrix4();
+          const q = new THREE.Quaternion();
+          const col = new THREE.Color();
+          const palette = ["#f28bb4", "#ffd166", "#ffffff", "#b388eb", "#ff8a75"];
+          const rand = seeded(31337);
+          let idx = 0;
+          for (let z = 16; z >= -50; z -= 1.65) {
+            for (const side of [-1, 1]) {
+              const r = 0.13 + rand() * 0.1;
+              m.compose(
+                new THREE.Vector3(
+                  side * (2.25 + rand() * 0.35),
+                  0.22 + rand() * 0.16,
+                  z + (rand() - 0.5) * 0.8
+                ),
+                q.setFromEuler(new THREE.Euler(rand() * 3, rand() * 3, 0)),
+                new THREE.Vector3(r, r * 0.8, r)
+              );
+              mesh.setMatrixAt(idx, m);
+              col.set(palette[Math.floor(rand() * palette.length)]);
+              mesh.setColorAt(idx, col);
+              idx++;
+            }
+          }
+          mesh.instanceMatrix.needsUpdate = true;
+          if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+        }}
+        args={[undefined, undefined, 84]}
+      >
+        <icosahedronGeometry args={[1, 1]} />
+        <meshStandardMaterial flatShading roughness={0.85} emissive="#ffffff" emissiveIntensity={0.06} />
+      </instancedMesh>
+      <instancedMesh
+        ref={(mesh) => {
+          if (!mesh) return;
+          const m = new THREE.Matrix4();
+          const q = new THREE.Quaternion();
+          const rand = seeded(777);
+          let idx = 0;
+          for (let z = 16; z >= -50; z -= 1.65) {
+            for (const side of [-1, 1]) {
+              m.compose(
+                new THREE.Vector3(side * (2.25 + rand() * 0.35), 0.12, z),
+                q.identity(),
+                new THREE.Vector3(0.16, 0.26, 0.16)
+              );
+              mesh.setMatrixAt(idx, m);
+              idx++;
+            }
+          }
+          mesh.instanceMatrix.needsUpdate = true;
+        }}
+        args={[undefined, undefined, 84]}
+      >
+        <coneGeometry args={[1, 1, 6]} />
+        <meshStandardMaterial flatShading roughness={1} color="#4e7d3a" />
+      </instancedMesh>
       {stonePath.map((st, i) => (
         <group key={i} position={st.pos} rotation={[0, st.rot, 0]}>
           <primitive object={st.clone} position={[-1.34, 0, 0.04]} scale={[0.55, 3, 0.85]} />
@@ -779,7 +911,7 @@ function Petals({ mobile }: { mobile: boolean }) {
 /* ------------------------------------------------------------------ */
 /* Chapel (real CC BY model) + billboard + floating note               */
 /* ------------------------------------------------------------------ */
-function Chapel() {
+function Chapel({ mobile }: { mobile: boolean }) {
   /* User's "Small church" (CC Attribution by mthirshath), optimised
      10.3 MB -> 435 KB. Door faces the stepping-stone path / camera. */
   const chapel = useSafeGLTF("/models/small-church.glb");
@@ -795,13 +927,22 @@ function Chapel() {
     return clone;
   }, [chapel]);
   // model bbox ~2.0 x 3.2 x 1.8 m, centred x=-0.06; scale to ~11 m tall
+  // portrait: a touch bigger/closer so the church holds the centre of
+  // the narrow frame in front of the castle
   if (!scene) return null;
-  return <primitive object={scene} position={[0.2, 0, -33]} scale={4.1} />;
+  return (
+    <primitive
+      object={scene}
+      position={[0.2, 0, mobile ? -30 : -33]}
+      scale={mobile ? 4.7 : 4.1}
+    />
+  );
 }
 
-function Castle() {
+function Castle({ mobile }: { mobile: boolean }) {
   /* User's "Low Poly Black Castle" (CC Attribution by Bl4ckGh0st),
-     optimised 14.3 MB -> 224 KB. Castle on a hill, kept small/far so the hero stays readable. */
+     optimised 14.3 MB -> 224 KB. Castle behind the church, kept
+     small/far so the hero stays readable. */
   const castle = useSafeGLTF("/models/black-castle.glb");
   const scene = useMemo(() => {
     if (!castle) return null;
@@ -810,24 +951,43 @@ function Castle() {
       if ((o as THREE.Mesh).isMesh) {
         o.castShadow = true;
         o.receiveShadow = true;
+        // lift the near-black silhouette a little so towers/windows
+        // read as a castle, not a flat black wall (owner's phone shot)
+        const src = (o as THREE.Mesh).material as THREE.MeshStandardMaterial;
+        if (src && "emissive" in src) {
+          const mat = src.clone();
+          mat.emissive = new THREE.Color("#232936");
+          mat.emissiveIntensity = mobile ? 0.55 : 0.35;
+          (o as THREE.Mesh).material = mat;
+        }
       }
     });
     return clone;
-  }, [castle]);
-  // model bbox 5 x 2 x 5 m centred at origin
+  }, [castle, mobile]);
+  // model bbox 5 x 2 x 5 m centred at origin.
+  // Portrait: smaller and much farther back — at desktop scale/z the
+  // narrow horizontal FOV made it fill the whole phone frame as a
+  // black wall during the approach, hiding church/sakura/name.
   return (
-    <group position={[0, 7, -68]} rotation={[0, -0.12, 0]}>
+    <group
+      position={mobile ? [0, 6.8, -92] : [0, 7, -68]}
+      rotation={[0, -0.12, 0]}
+    >
       {/* no mound: the flattened sphere read as a thin black slab
           across the What-I-do frame and the camera flew into it */}
-      {scene && <primitive object={scene} scale={8} />}
+      {scene && <primitive object={scene} scale={mobile ? 7 : 8} />}
     </group>
   );
 }
 
-function Billboard() {
+function Billboard({ mobile }: { mobile: boolean }) {
   const tex = useMemo(makeBillboardTexture, []);
   return (
-    <group position={[3.9, 0, -18]} rotation={[0, -0.24, 0]} scale={0.78}>
+    <group
+      position={mobile ? [3.1, 0, -19] : [3.9, 0, -18]}
+      rotation={[0, -0.24, 0]}
+      scale={mobile ? 0.66 : 0.78}
+    >
       {[-2.2, 2.2].map((x) => (
         <mesh key={x} position={[x, 1.7, 0]} castShadow>
           <cylinderGeometry args={[0.11, 0.13, 3.4, 8]} />
@@ -880,7 +1040,7 @@ function Benches() {
   );
 }
 
-function FloatingNote() {
+function FloatingNote({ mobile }: { mobile: boolean }) {
   const ref = useRef<THREE.Group>(null!);
   const tex = useMemo(makeNoteTexture, []);
   const photo = useSafeTexture("/aiman-cutout.webp");
@@ -899,7 +1059,11 @@ function FloatingNote() {
     );
   });
   return (
-    <group ref={ref} position={[-3.1, 4.6, 2]} scale={1.55}>
+    <group
+      ref={ref}
+      position={mobile ? [-2.1, 4.6, 3] : [-3.1, 4.6, 2]}
+      scale={mobile ? 1.1 : 1.55}
+    >
       <mesh castShadow>
         <planeGeometry args={[1.15, 1.44]} />
         <meshStandardMaterial map={tex} side={THREE.DoubleSide} roughness={0.9} />
@@ -943,6 +1107,68 @@ function Hall({ mobile }: { mobile: boolean }) {
         ctx.font = "600 30px Georgia, serif";
         ctx.textAlign = "center";
         ctx.fillText(f.title, 256, 42);
+        const tex = new THREE.CanvasTexture(c);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        return tex;
+      }),
+    []
+  );
+  /* Project posters for the left wall — same lightbox style as the
+     movie posters. Canvas art per project (accent colour, name, kind,
+     live host); FreshHire uses its real homepage screenshot. */
+  const projectShot = useSafeTexture("/freshhire.webp");
+  useMemo(() => {
+    if (projectShot) {
+      projectShot.colorSpace = THREE.SRGBColorSpace;
+      projectShot.anisotropy = 8;
+    }
+  }, [projectShot]);
+  const projectTextures = useMemo(
+    () =>
+      projects.map((pr) => {
+        const c = document.createElement("canvas");
+        c.width = 512; c.height = 696;
+        const ctx = c.getContext("2d")!;
+        const grad = ctx.createLinearGradient(0, 0, 0, 696);
+        grad.addColorStop(0, pr.accent);
+        grad.addColorStop(1, pr.surface);
+        ctx.fillStyle = grad; ctx.fillRect(0, 0, 512, 696);
+        const rg = ctx.createRadialGradient(400, 130, 10, 400, 130, 340);
+        rg.addColorStop(0, "rgba(255,240,210,0.35)");
+        rg.addColorStop(1, "rgba(255,240,210,0)");
+        ctx.fillStyle = rg; ctx.fillRect(0, 0, 512, 696);
+        ctx.strokeStyle = "rgba(246,239,221,0.55)"; ctx.lineWidth = 3;
+        ctx.strokeRect(22, 22, 468, 652);
+        ctx.fillStyle = "rgba(246,239,221,0.85)";
+        ctx.font = "600 25px Georgia, serif"; ctx.textAlign = "center";
+        ctx.fillText(pr.kind.toUpperCase(), 256, 120);
+        ctx.fillStyle = "#f6efdd";
+        const words = pr.name.split(" ");
+        ctx.font = "300 84px Georgia, serif";
+        words.forEach((w, wi) =>
+          ctx.fillText(w, 256, 330 + wi * 96 - (words.length - 1) * 48)
+        );
+        ctx.fillRect(206, 560, 100, 5);
+        ctx.font = "26px Georgia, serif";
+        ctx.fillStyle = "rgba(246,239,221,0.8)";
+        ctx.fillText(pr.url.replace("https://", "").replace(/\/$/, ""), 256, 622);
+        const tex = new THREE.CanvasTexture(c);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.anisotropy = 8;
+        return tex;
+      }),
+    []
+  );
+  const projectLabels = useMemo(
+    () =>
+      projects.map((pr) => {
+        const c = document.createElement("canvas");
+        c.width = 512; c.height = 64;
+        const ctx = c.getContext("2d")!;
+        ctx.fillStyle = "#1a120c"; ctx.fillRect(0, 0, 512, 64);
+        ctx.fillStyle = "#f6efdd";
+        ctx.font = "600 30px Georgia, serif"; ctx.textAlign = "center";
+        ctx.fillText(pr.name, 256, 42);
         const tex = new THREE.CanvasTexture(c);
         tex.colorSpace = THREE.SRGBColorSpace;
         return tex;
@@ -1021,7 +1247,7 @@ function Hall({ mobile }: { mobile: boolean }) {
             }
           }
         });
-        return { z, x: i % 2 ? 7.4 : -7.4, clone };
+        return { z, x: i % 2 ? 11 : -11, clone }; // clear of the project-wall camera path
       }),
     [lantern]
   );
@@ -1055,7 +1281,7 @@ function Hall({ mobile }: { mobile: boolean }) {
     // hide the hall (brown exterior block) from hero/outside views;
     // reveal as the camera flies through the church toward it
     if (hallGroup.current)
-      hallGroup.current.visible = scrollStore.progress > 0.24 && scrollStore.progress < 0.64;
+      hallGroup.current.visible = scrollStore.progress > 0.24 && scrollStore.progress < 0.68;
     const t = state.clock.elapsedTime;
     lanternRefs.current.forEach((g, i) => {
       if (!g) return;
@@ -1163,12 +1389,12 @@ function Hall({ mobile }: { mobile: boolean }) {
       ))}
       {/* desk + chairs at the side of the hall */}
       {deskScene && (
-        <group position={[-8.5, 0, -76]} rotation={[0, 0.5, 0]}>
+        <group position={[9.5, 0, -68]} rotation={[0, -0.5, 0]}>
           <primitive object={deskScene} scale={0.035} />
         </group>
       )}
       {chairScenes[0] && (
-        <group position={[-6.2, 0, -74.2]} rotation={[0, -2.2, 0]} scale={2.1}>
+        <group position={[7.2, 0, -66.2]} rotation={[0, 2.2, 0]} scale={2.1}>
           <primitive object={chairScenes[0]} position={[0, 0.476, 0]} />
         </group>
       )}
@@ -1188,15 +1414,45 @@ function Hall({ mobile }: { mobile: boolean }) {
           <primitive object={shelfScenes[1]} />
         </group>
       )}
+      {/* project posters on the left wall — arrow keys/buttons walk
+          the camera from one to the next (see Rig + Experience) */}
+      {projects.map((pr, i) => (
+        <group
+          key={pr.name}
+          position={[PROJECT_WALL_X, 5.7, PROJECT_Z[i]]}
+          rotation={[0, Math.PI / 2, 0]}
+        >
+          <mesh>
+            <boxGeometry args={[3.6, 5.0, 0.18]} />
+            <meshStandardMaterial color="#241a10" roughness={0.7} />
+          </mesh>
+          <mesh position={[0, 0.3, 0.12]}>
+            <planeGeometry args={[3.2, 4.35]} />
+            <meshBasicMaterial
+              map={
+                pr.image && projectShot ? projectShot : projectTextures[i]
+              }
+              toneMapped={false}
+            />
+          </mesh>
+          <mesh position={[0, -2.22, 0.12]}>
+            <planeGeometry args={[3.2, 0.4]} />
+            <meshBasicMaterial map={projectLabels[i]} />
+          </mesh>
+          {/* warm picture light over each frame */}
+          <mesh position={[0, 2.72, 0.35]}>
+            <boxGeometry args={[2.6, 0.09, 0.09]} />
+            <meshBasicMaterial color="#ffd28a" toneMapped={false} fog={false} />
+          </mesh>
+        </group>
+      ))}
       {/* poster lightboxes on the back wall */}
       {favourites.map((f, i) => {
-        const cols = mobile ? 3 : 5;
-        const col = i % cols;
-        const row = Math.floor(i / cols);
-        const x = mobile ? -2.35 + col * 2.35 : -10.4 + col * 5.2;
-        const y = mobile ? 9.85 - row * 2.82 : row === 0 ? 7.6 : 3.6;
-        const pw = mobile ? 1.95 : 3.1;
-        const ph = mobile ? 2.6 : 4.35;
+        // one layout on every screen: scrolling walks the camera to
+        // each poster in turn (see Rig), so frames stay big + readable
+        const [x, y] = moviePosterPos(i);
+        const pw = 3.1;
+        const ph = 4.35;
         return (
           <group key={f.title} position={[x, y, -104.55]}>
             <mesh>
@@ -1296,7 +1552,7 @@ function NightSky({ mobile }: { mobile: boolean }) {
   useFrame(() => {
     const p = scrollStore.progress;
     const fade =
-      THREE.MathUtils.clamp((p - 0.62) / 0.08, 0, 1) *
+      THREE.MathUtils.clamp((p - 0.655) / 0.07, 0, 1) *
       THREE.MathUtils.clamp((0.8 - p) / 0.04, 0, 1);
     (stars.current.material as THREE.PointsMaterial).opacity = fade * 0.95;
     for (const m of skyMats.current) m.opacity = fade;
@@ -1307,7 +1563,7 @@ function NightSky({ mobile }: { mobile: boolean }) {
   useFrame(() => {
     const p = scrollStore.progress;
     const fade =
-      THREE.MathUtils.clamp((p - 0.6) / 0.07, 0, 1) *
+      THREE.MathUtils.clamp((p - 0.65) / 0.07, 0, 1) *
       THREE.MathUtils.clamp((0.8 - p) / 0.04, 0, 1);
     if (domeMat.current) domeMat.current.opacity = fade;
   });
@@ -1621,6 +1877,14 @@ function Rig({ mobile }: { mobile: boolean }) {
   const pos = useMemo(() => new THREE.Vector3(), []);
   const tgt = useMemo(() => new THREE.Vector3(), []);
   const sky = useMemo(() => new THREE.Color("#b9cdd8"), []);
+  // project-wall focus: damped so arrow clicks glide, never jump
+  const focusPos = useMemo(() => new THREE.Vector3(-6.8, 5.5, PROJECT_Z[0]), []);
+  const focusTgt = useMemo(
+    () => new THREE.Vector3(PROJECT_WALL_X, 5.65, PROJECT_Z[0]),
+    []
+  );
+  const wantPos = useMemo(() => new THREE.Vector3(), []);
+  const wantTgt = useMemo(() => new THREE.Vector3(), []);
   const sun = useRef<THREE.DirectionalLight>(null!);
   const hemi = useRef<THREE.HemisphereLight>(null!);
 
@@ -1636,6 +1900,70 @@ function Rig({ mobile }: { mobile: boolean }) {
     );
     const p = smooth.current;
     sampleKeys(p, pos, tgt);
+    /* Portrait framing: the journey keys are composed for landscape.
+       On a tall phone the horizontal FOV collapses, so pull the
+       camera back, lift it, aim higher (less empty grass, church +
+       castle centred above the hero name) and widen the FOV — all
+       fading out by the hall entrance so the interior path is
+       unchanged. Desktop/landscape untouched. */
+    const aspect = state.size.width / Math.max(state.size.height, 1);
+    const portrait = aspect < 1;
+    const pc = camera as THREE.PerspectiveCamera;
+    const wantFov = portrait ? 70 : mobile ? 64 : 46;
+    if (Math.abs(pc.fov - wantFov) > 0.01) {
+      pc.fov = wantFov;
+      pc.updateProjectionMatrix();
+    }
+    if (portrait) {
+      const w = THREE.MathUtils.clamp(1 - p / 0.3, 0, 1);
+      const ease = w * w * (3 - 2 * w);
+      pos.z += 10 * ease;
+      pos.y += 0.8 * ease;
+      tgt.y += 1.8 * ease;
+    }
+    /* --- Project wall (arrows): while the selected-work section is
+       on screen, the camera stands in front of the chosen project
+       poster on the left wall. Clicking an arrow changes
+       scrollStore.projectIndex and the focus glides to that poster. */
+    const wProject =
+      smooth01((p - 0.35) / 0.035) * (1 - smooth01((p - 0.455) / 0.03));
+    if (wProject > 0.001) {
+      const zi = PROJECT_Z[
+        THREE.MathUtils.clamp(scrollStore.projectIndex, 0, PROJECT_Z.length - 1)
+      ];
+      wantPos.set(portrait ? -7.6 : -6.8, 5.5, zi);
+      wantTgt.set(PROJECT_WALL_X, 5.65, zi);
+      const lambda = reduced ? 14 : 2.6;
+      focusPos.x = THREE.MathUtils.damp(focusPos.x, wantPos.x, lambda, delta);
+      focusPos.y = THREE.MathUtils.damp(focusPos.y, wantPos.y, lambda, delta);
+      focusPos.z = THREE.MathUtils.damp(focusPos.z, wantPos.z, lambda, delta);
+      focusTgt.x = THREE.MathUtils.damp(focusTgt.x, wantTgt.x, lambda, delta);
+      focusTgt.y = THREE.MathUtils.damp(focusTgt.y, wantTgt.y, lambda, delta);
+      focusTgt.z = THREE.MathUtils.damp(focusTgt.z, wantTgt.z, lambda, delta);
+      pos.lerp(focusPos, wProject);
+      tgt.lerp(focusTgt, wProject);
+    }
+    /* --- Cinema gallery (scroll): scrolling walks the camera along
+       the back wall, pausing centred on each movie poster in turn
+       (top row left to right, then the bottom row). */
+    const wCinema =
+      smooth01((p - 0.465) / 0.03) * (1 - smooth01((p - 0.645) / 0.035));
+    if (wCinema > 0.001) {
+      const f =
+        THREE.MathUtils.clamp((p - 0.475) / (0.64 - 0.475), 0, 1) *
+        (favourites.length - 1);
+      const i0 = Math.min(Math.floor(f), favourites.length - 2);
+      // dwell on each poster, then glide to the next
+      const t = smooth01((f - i0 - 0.18) / 0.64);
+      const [ax, ay] = moviePosterPos(i0);
+      const [bx, by] = moviePosterPos(i0 + 1);
+      const cx = THREE.MathUtils.lerp(ax, bx, t);
+      const cy = THREE.MathUtils.lerp(ay, by, t);
+      wantPos.set(cx, cy, portrait ? -97.4 : -95);
+      wantTgt.set(cx, cy, -104.55);
+      pos.lerp(wantPos, wCinema);
+      tgt.lerp(wantTgt, wCinema);
+    }
     // gentle handheld sway
     const t = state.clock.elapsedTime;
     if (!reduced) {
@@ -1650,8 +1978,12 @@ function Rig({ mobile }: { mobile: boolean }) {
     if (scene.fog) {
       (scene.fog as THREE.Fog).color.copy(sky);
       const fog = scene.fog as THREE.Fog;
-      fog.near = THREE.MathUtils.lerp(78, 110, THREE.MathUtils.clamp((p - 0.7) / 0.2, 0, 1));
-      fog.far = THREE.MathUtils.lerp(200, 300, THREE.MathUtils.clamp((p - 0.7) / 0.2, 0, 1));
+      // portrait: push fog out so the far ground doesn't fog into a
+      // white horizon band under the castle (owner's phone shot)
+      const near0 = aspect < 1 ? 108 : 78;
+      const far0 = aspect < 1 ? 265 : 200;
+      fog.near = THREE.MathUtils.lerp(near0, 110, THREE.MathUtils.clamp((p - 0.7) / 0.2, 0, 1));
+      fog.far = THREE.MathUtils.lerp(far0, 300, THREE.MathUtils.clamp((p - 0.7) / 0.2, 0, 1));
     }
     scene.environmentIntensity = env;
 
@@ -1659,7 +1991,7 @@ function Rig({ mobile }: { mobile: boolean }) {
     const day = 1 - THREE.MathUtils.clamp((p - 0.3) / 0.15, 0, 1);
     const sunset = THREE.MathUtils.clamp((p - 0.78) / 0.12, 0, 1);
     const night =
-      THREE.MathUtils.clamp((p - 0.6) / 0.07, 0, 1) *
+      THREE.MathUtils.clamp((p - 0.65) / 0.07, 0, 1) *
       THREE.MathUtils.clamp((0.8 - p) / 0.04, 0, 1);
     sun.current.intensity = (0.25 + day * 2.45 + sunset * 1.9) * (1 - night * 0.85);
     sun.current.color.set(sunset > 0.4 ? "#ffb37c" : "#fff2dd");
@@ -1687,13 +2019,13 @@ function Rig({ mobile }: { mobile: boolean }) {
   );
 }
 
-function DelayedCastle() {
+function DelayedCastle({ mobile }: { mobile: boolean }) {
   const [show, setShow] = useState(false);
   useEffect(() => {
     const id = setTimeout(() => setShow(true), 900);
     return () => clearTimeout(id);
   }, []);
-  return show ? <Group label="castle"><Castle /></Group> : null;
+  return show ? <Group label="castle"><Castle mobile={mobile} /></Group> : null;
 }
 
 export default function Scene({ mobile }: { mobile: boolean }) {
@@ -1713,12 +2045,14 @@ export default function Scene({ mobile }: { mobile: boolean }) {
       <Rig mobile={mobile} />
       <Group label="day-sky"><DaySky /></Group>
       <StageGate max={0.3}>
-        <Group label="landscape"><Landscape /></Group>
-        <Group label="church"><Chapel /></Group>
-        <Group label="billboard"><Billboard /></Group>
-        <Group label="floating-note"><FloatingNote /></Group>
+        <Group label="landscape"><Landscape mobile={mobile} /></Group>
+        <Group label="church"><Chapel mobile={mobile} /></Group>
+        <Group label="billboard"><Billboard mobile={mobile} /></Group>
+        <Group label="floating-note"><FloatingNote mobile={mobile} /></Group>
       </StageGate>
-      <StageGate max={0.3}><DelayedCastle /></StageGate>
+      {/* portrait: castle leaves earlier so it never looms over the
+          hall entrance on a narrow screen */}
+      <StageGate max={mobile ? 0.26 : 0.3}><DelayedCastle mobile={mobile} /></StageGate>
       <StageGate max={0.28}><Group label="petals"><Petals mobile={mobile} /></Group></StageGate>
       {stage >= 1 && (
         <>

@@ -9,7 +9,7 @@ import Lenis from "lenis";
 import Scene from "./Scene";
 import SafeBoundary from "./ErrorBoundary";
 import { TopBar } from "./Chrome";
-import { projects, seedStars, links, type StarEntry } from "@/lib/data";
+import { projects, favourites, seedStars, links, type StarEntry } from "@/lib/data";
 import { scrollStore } from "@/lib/store";
 
 const PHRASES = [
@@ -69,80 +69,67 @@ function Loader() {
   );
 }
 
-function WorkCarousel({ interactive }: { interactive: boolean }) {
+/* Selected work lives on the hall's left wall as posters (Scene.tsx).
+   These arrows are the controls: each click moves the camera to the
+   next/previous project poster, one by one. The card below carries
+   the words + live link for whichever poster the camera is facing. */
+function WorkWall({ interactive }: { interactive: boolean }) {
   const [index, setIndex] = useState(0);
   const project = projects[index];
-  const go = (dir: number) =>
-    setIndex((i) => (i + dir + projects.length) % projects.length);
-  const host = project.url.replace("https://", "").replace(/\/$/, "");
+  const go = (next: number) => {
+    const i = (next + projects.length) % projects.length;
+    setIndex(i);
+    scrollStore.projectIndex = i;
+  };
 
   return (
-    <>
-      <div
-        className="carousel"
+    <div className="work-wall-ui">
+      <article
+        className="parchment work-info"
+        key={project.name}
         style={{ pointerEvents: interactive ? "auto" : "none" }}
       >
-        <div className="browser-frame">
-          <div className="browser-bar">
-            <i />
-            <i />
-            <i />
-            <span>{host}</span>
-          </div>
-          <div className="browser-body" style={{ background: project.surface }}>
-            {project.image ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={project.image} alt={`${project.name} homepage`} loading="eager" decoding="async" />
-            ) : (
-              <div
-                className="mock-site"
-                style={{
-                  color: "#f3ede2",
-                  background: `radial-gradient(circle at 82% 18%, ${project.accent}cc, transparent 46%), linear-gradient(145deg, ${project.accent} 0%, ${project.surface} 72%)`,
-                }}
-              >
-                <div className="mock-nav"><span>{project.name}</span><i /><i /><i /></div>
-                <div className="mock-kind">{project.kind}</div>
-                <div className="mock-name">{project.name}</div>
-                <div className="mock-line" style={{ background: "#f6efdd" }} />
-                <div className="mock-bars"><i /><i /><i /></div>
-              </div>
-            )}
-          </div>
+        <div className="count">
+          {String(index + 1).padStart(2, "0")} / {String(projects.length).padStart(2, "0")}
         </div>
-        <article className="parchment" key={project.name}>
-          <div className="count">
-            {String(index + 1).padStart(2, "0")} / {String(projects.length).padStart(2, "0")}
-          </div>
-          <h3>{project.name}</h3>
-          <div className="kind">{project.kind}</div>
-          <p>{project.description}</p>
-          <div className="tags">
-            {project.tags.map((t) => (
-              <span key={t}>{t}</span>
-            ))}
-          </div>
-          <div className="links">
-            <a href={project.url} target="_blank" rel="noreferrer">
-              Visit live site ↗
-            </a>
-            <a href="/work">All work</a>
-          </div>
-        </article>
-      </div>
+        <h3>{project.name}</h3>
+        <div className="kind">{project.kind}</div>
+        <p>{project.description}</p>
+        <div className="tags">
+          {project.tags.map((t) => (
+            <span key={t}>{t}</span>
+          ))}
+        </div>
+        <div className="links">
+          <a href={project.url} target="_blank" rel="noreferrer">
+            Visit live site ↗
+          </a>
+          <a href="/work">All work</a>
+        </div>
+      </article>
       <div
         className="carousel-nav"
         style={{ pointerEvents: interactive ? "auto" : "none" }}
       >
-        <button onClick={() => go(-1)} aria-label="Previous project">←</button>
+        <button onClick={() => go(index - 1)} aria-label="Previous project">←</button>
         <div className="dots">
           {projects.map((p, i) => (
-            <i key={p.name} className={i === index ? "on" : ""} />
+            <button
+              key={p.name}
+              className={i === index ? "dot on" : "dot"}
+              onClick={() => go(i)}
+              aria-label={`Show ${p.name}`}
+            />
           ))}
         </div>
-        <button onClick={() => go(1)} aria-label="Next project">→</button>
+        <button onClick={() => go(index + 1)} aria-label="Next project">→</button>
       </div>
-    </>
+      <p className="work-hint">
+        {index === projects.length - 1
+          ? "Keep scrolling — the cinema gallery is next ↓"
+          : "Tap the arrows — the camera walks the wall"}
+      </p>
+    </div>
   );
 }
 
@@ -253,6 +240,7 @@ function Guestbook({ interactive }: { interactive: boolean }) {
 export default function Experience() {
   const root = useRef<HTMLDivElement>(null!);
   const [section, setSection] = useState("hero");
+  const [cinemaIndex, setCinemaIndex] = useState(0);
   const mobile = useMemo(
     () => typeof window !== "undefined" && window.innerWidth < 820,
     []
@@ -287,12 +275,18 @@ export default function Experience() {
               p < 0.09 ? "hero"
               : p < 0.24 ? "what"
               : p < 0.36 ? "hall"
-              : p < 0.505 ? "work"
-              : p < 0.64 ? "favourites"
+              : p < 0.47 ? "work"
+              : p < 0.65 ? "favourites"
               : p < 0.8 ? "stars"
               : p < 0.9 ? "next"
               : "finale";
             setSection((prev) => (prev === next ? prev : next));
+            // cinema gallery: which poster the scroll camera is on
+            const ci = Math.round(
+              Math.min(1, Math.max(0, (p - 0.475) / 0.165)) *
+                (favourites.length - 1)
+            );
+            setCinemaIndex((prev) => (prev === ci ? prev : ci));
           },
         },
       });
@@ -315,9 +309,9 @@ export default function Experience() {
       );
       show(".ov-what", 10.5, 19.5);
       show(".ov-hall", 25.5, 33);
-      show(".ov-work", 36.5, 47.5);
-      show(".ov-favourites", 51.5, 59.5);
-      show(".ov-stars", 65, 76.5);
+      show(".ov-work", 36.5, 44.5);
+      show(".ov-favourites", 48, 62);
+      show(".ov-stars", 66, 76.5);
       show(".ov-next", 81.5, 87);
       tl.fromTo(
         ".ov-finale",
@@ -425,19 +419,23 @@ export default function Experience() {
             Four sites, <span className="accent-it">live</span> right now
           </h2>
         </div>
-        <WorkCarousel interactive={section === "work"} />
+        <WorkWall interactive={section === "work"} />
       </section>
 
-      {/* Favourites */}
-      <section className="overlay ov-favourites" style={{ justifyContent: "flex-end", paddingBottom: "8vh" }}>
-        <div className="label">My favourites</div>
-        <h2 style={{ fontSize: "clamp(30px, 4.6vw, 54px)" }}>
-          The wall that became <span className="accent-it">CineOrbit</span>
-        </h2>
-        <p className="lede">
-          I love films and series enough to build a whole platform around
-          finding the next one legally.
-        </p>
+      {/* Cinema gallery — scrolling walks the camera poster to poster */}
+      <section className="overlay ov-favourites">
+        <div className="cinema-caption">
+          <div className="label">My favourites · keep scrolling</div>
+          <h2 key={favourites[cinemaIndex].title}>
+            {favourites[cinemaIndex].title}
+          </h2>
+          <div className="cinema-count">
+            {String(cinemaIndex + 1).padStart(2, "0")} / {String(favourites.length).padStart(2, "0")}
+            {cinemaIndex === favourites.length - 1
+              ? " · the wall that became CineOrbit"
+              : ""}
+          </div>
+        </div>
       </section>
 
       {/* Guestbook stars */}
