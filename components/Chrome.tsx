@@ -62,7 +62,7 @@ export function SiteFooter() {
       </div>
       <div className="col">
         <span className="label">Credits</span>
-        <span>“Ruined Church” by drvrstudio, CC BY 4.0</span>
+        <span>“Low Poly Black Castle” by Bl4ckGh0st, CC BY 4.0</span>
         <span>“Starry night sky” by Aliaksandr.melas, CC Attribution</span>
         <span>“Pine Tree - PS1 Low Poly” by Wersaus33, CC BY 4.0</span>
         <span>“Generic grass” by Aartee, CC BY 4.0</span>

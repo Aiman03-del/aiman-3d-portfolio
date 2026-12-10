@@ -33,8 +33,8 @@ const REMOVED = new Set([
   "public/hdri/golden_gate_hills_1k.hdr",
   "public/freshhire.png",
   "public/models/grass-chunks.glb", // debris piles on phone (owner screenshot)
-  "public/models/small-church.glb", // replaced by owner's Ruined Church
-  "public/models/black-castle.glb", // removed: only the Ruined Church remains
+  "public/models/small-church.glb", // replaced long ago
+  "public/models/ruined-church.glb", // removed: the palace is the owner's black castle again
   "public/posters/your-name.webp", // removed from favourites (owner)
   "public/posters/a-silent-voice.webp",
   "public/posters/queen-of-tears.webp",

@@ -1,9 +1,11 @@
 # Aiman Uddin Siam — 3D Portfolio
 
-A scroll-driven 3D portfolio: one continuous WebGL journey from a cherry-blossom
-hillside, through a ruined stone chapel and a warm wooden hall, past a
-movie-poster lightbox wall, up into a golden-star guestbook sky, and out over
-sunset clouds behind a low-poly airliner.
+A scroll-driven 3D portfolio: one continuous WebGL journey down a sakura
+road into the owner's black castle palace, room by room through seven
+fully enclosed interior rooms — project showcase, movies, office,
+history & skills, services, contact, guestbook — then out of the tall
+guestbook window into sunset sky behind a low-poly airliner. Optional
+synthesized ambient sound zones (click to start, mute button).
 
 Design language inspired by award-style 3D portfolios (elegant light serif,
 italic burnt-orange accents, uppercase letter-spaced labels, parchment project
@@ -29,23 +31,25 @@ npm run start   # serve the production build
 
 ## Scenes (in scroll order)
 
-1. **Loading screen** — name, progress %, aviation-flavoured phrases.
-2. **Hero hillside** — rolling green hills, cherry-blossom trees, drifting
-   petals, stone path, ruined chapel, "Open for work" billboard, floating
-   paper note, huge serif name.
-3. **What I do** — camera pushes toward/through the chapel.
-4. **Interior hall** — wooden floor, columns, hanging warm lamps, narrative
-   overlay.
-5. **Selected work** — HTML carousel (browser-frame mockup + parchment card,
-   01/04 counter, prev/next) for CineOrbit, FreshHire, Wavvy, Falcon Warriors.
-6. **My favourites** — backlit poster lightbox wall inside the hall, camera
-   pans across; caption ties it to CineOrbit.
-7. **Star guestbook** — night sky, moon, golden stars; hover a star to see a
-   name + favourite title; "Add yours to the sky" adds a star persisted in
-   `localStorage` (v1 is local-only, no backend).
-8. **Next one's yours** — sunset clouds.
-9. **Finale** — low-poly airliner (banked, contrails) above sunset clouds with
-   birds, "Let's take off" CTA (mailto), About + Fiverr links, credits line.
+1. **Loading screen** — name, progress %.
+2. **Hero road** — sakura trees, lamps, flower beds, stone road to the
+   black castle palace, billboard, floating photo note, huge serif name.
+3. **Main door** — camera enters through the castle's central door.
+   From here the interior is fully enclosed: no outside is shown again
+   until the final window.
+4. **Room 1 · Project showcase** — device mockups framed on the wall;
+   scroll and arrows both walk project to project.
+5. **Room 2 · Movies I like most** — 8 poster lightboxes, scroll walks
+   the camera poster to poster.
+6. **Room 3 · Office** — desk, chairs, bookshelves, about panel.
+7. **Room 4 · History & skills** — timeline panels step by step
+   (Navy, Programming Hero, internship, now) + skills panel.
+8. **Room 5 · Services** — price cards (website from $80, bug fix $30).
+9. **Room 6 · Contact** — email, Fiverr, Telegram panel + buttons.
+10. **Room 7 · Guestbook** — golden stars on the ceiling, moon through
+    the tall window, add-your-star form (localStorage).
+11. **Window exit + finale** — out through the window to sunset clouds,
+    tiny birds and the airliner, contact CTA, credits marquee.
 
 Subpages: `/about` (dark, portrait, bio, "What I build" cards) and `/work`
 (dark, drag-to-explore curved gallery of 6 projects). Header has a live
@@ -62,7 +66,7 @@ Real downloaded models (free, no account needed), in `public/models/` and
 
 | Asset | Source | License |
 | --- | --- | --- |
-| `ruined-church.glb` — “Ruined Church” (the only building; owner-supplied, optimised 14.96 MB → 1.57 MB, simplified, 1024px WebP, meshopt) | Sketchfab — https://sketchfab.com/3d-models/ruined-church-85968ae9da6941bea41614cedfcd3e11 | **CC BY 4.0** — “Ruined Church” by drvrstudio |
+| `black-castle.glb` — “Low Poly Black Castle” (the palace; owner-supplied, optimised 14.33 MB → 594 KB, joined, 512px WebP, meshopt) | Sketchfab — https://sketchfab.com/3d-models/low-poly-black-castle-57cd59cff9014e1abbe276457e555413 | **CC BY 4.0** — “Low Poly Black Castle” by Bl4ckGh0st |
 | `starry-sky.glb` — “Starry night sky HDRi background photosphere” (guestbook backdrop; user-supplied, optimised 706 KB → 43 KB, WebP, meshopt) | Sketchfab — https://sketchfab.com/3d-models/starry-night-sky-hdri-background-photosphere-b344e9ef1c3246169d0a312188e213fc | **CC Attribution** — “Starry night sky” by Aliaksandr.melas |
 | `airliner.glb` — “Low Poly Airliner” (finale plane; optimised 257 KB → 38 KB, meshopt) | Sketchfab — https://sketchfab.com/3d-models/low-poly-airliner-f06d488f08764e3ca26f2917d4053c69 | **CC Attribution** — “Low Poly Airliner” by Mauro3D |
 | `grass-chunks.glb` — “Simple grass chunks” (tiled as the ground cover; user-supplied, optimised 20.2 MB → 990 KB, 78k → 12.3k triangles, 512px WebP textures, meshopt) | Sketchfab — https://sketchfab.com/3d-models/simple-grass-chunks-eb4f6dc9d4e3455ea3435385faf58b60 | **CC Attribution** — credit shown in site footer + finale: “Simple grass chunks” by 3dhdscan, CC Attribution |

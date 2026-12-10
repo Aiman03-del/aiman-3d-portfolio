@@ -11,6 +11,7 @@ import SafeBoundary from "./ErrorBoundary";
 import { TopBar } from "./Chrome";
 import { projects, favourites, seedStars, links, type StarEntry } from "@/lib/data";
 import { scrollStore } from "@/lib/store";
+import { ambient } from "@/lib/ambient";
 
 const PHRASES = [
   "Planting the cherry trees",
@@ -69,7 +70,7 @@ function Loader() {
   );
 }
 
-/* Selected work, inside the ruined church: split panel — device
+/* Selected work, Room 1 of the palace: split panel — device
    mockup (laptop/tablet/mobile) on one side, description on the
    other, no overlap with the 3D poster behind. BOTH scrolling
    (scrollIndex from the journey progress) and the arrows advance
@@ -88,9 +89,9 @@ function WorkWall({ interactive, scrollIndex }: { interactive: boolean; scrollIn
     const i = (next + projects.length) % projects.length;
     setIndex(i);
     scrollStore.projectIndex = i;
-    // scroll the journey to this project's stop (0.375 .. 0.45)
+    // scroll the journey to this project's stop (0.28 .. 0.346)
     window.dispatchEvent(
-      new CustomEvent("project-jump", { detail: 0.375 + i * 0.025 })
+      new CustomEvent("project-jump", { detail: 0.28 + i * 0.022 })
     );
   };
 
@@ -142,10 +143,31 @@ function WorkWall({ interactive, scrollIndex }: { interactive: boolean; scrollIn
       </div>
       <p className="work-hint">
         {index === projects.length - 1
-          ? "Keep scrolling — the cinema gallery is next ↓"
+          ? "Keep scrolling — through the door to the movies room ↓"
           : "Scroll or tap the arrows — next project"}
       </p>
     </div>
+  );
+}
+
+function SoundToggle() {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    if (!on) return;
+    const id = setInterval(() => ambient.setProgress(scrollStore.progress), 300);
+    return () => clearInterval(id);
+  }, [on]);
+  return (
+    <button
+      className="sound-toggle"
+      aria-pressed={on}
+      onClick={() => {
+        if (on) { ambient.stop(); setOn(false); }
+        else { ambient.start(); ambient.setProgress(scrollStore.progress); setOn(true); }
+      }}
+    >
+      {on ? "Sound on" : "Sound off"}
+    </button>
   );
 }
 
@@ -298,24 +320,28 @@ export default function Experience() {
             scrollStore.progress = self.progress;
             const p = self.progress;
             const next =
-              p < 0.09 ? "hero"
-              : p < 0.24 ? "what"
-              : p < 0.36 ? "hall"
-              : p < 0.47 ? "work"
-              : p < 0.65 ? "favourites"
-              : p < 0.8 ? "stars"
-              : p < 0.9 ? "next"
+              p < 0.07 ? "hero"
+              : p < 0.2 ? "what"
+              : p < 0.26 ? "hall"
+              : p < 0.365 ? "work"
+              : p < 0.475 ? "favourites"
+              : p < 0.55 ? "office"
+              : p < 0.64 ? "history"
+              : p < 0.71 ? "services"
+              : p < 0.785 ? "contact"
+              : p < 0.875 ? "stars"
+              : p < 0.93 ? "next"
               : "finale";
             setSection((prev) => (prev === next ? prev : next));
             // cinema gallery: which poster the scroll camera is on
             const ci = Math.round(
-              Math.min(1, Math.max(0, (p - 0.49) / 0.15)) *
+              Math.min(1, Math.max(0, (p - 0.39) / 0.075)) *
                 (favourites.length - 1)
             );
             setCinemaIndex((prev) => (prev === ci ? prev : ci));
             // projects: scrolling through the work range walks them one by one
             const pi = Math.round(
-              Math.min(1, Math.max(0, (p - 0.375) / 0.075)) * (projects.length - 1)
+              Math.min(1, Math.max(0, (p - 0.28) / 0.066)) * (projects.length - 1)
             );
             setProjectIndex((prev) => (prev === pi ? prev : pi));
           },
@@ -338,17 +364,21 @@ export default function Experience() {
         { autoAlpha: 0, y: -60, duration: 4, immediateRender: true },
         5
       );
-      show(".ov-what", 10.5, 16.8);
-      show(".ov-hall", 26.5, 33.5);
-      show(".ov-work", 36.5, 46.2);
-      show(".ov-favourites", 47.6, 62);
-      show(".ov-stars", 66, 76.5);
-      show(".ov-next", 81.5, 87);
+      show(".ov-what", 8.5, 15);
+      show(".ov-hall", 20.5, 25);
+      show(".ov-work", 26.5, 35.8);
+      show(".ov-favourites", 38, 46.8);
+      show(".ov-office", 48.5, 54.2);
+      show(".ov-history", 56, 63.2);
+      show(".ov-services", 64.5, 70.2);
+      show(".ov-contact", 71.5, 77.8);
+      show(".ov-stars", 79.5, 86.5);
+      show(".ov-next", 88, 92);
       tl.fromTo(
         ".ov-finale",
         { autoAlpha: 0, y: 46 },
         { autoAlpha: 1, y: 0, duration: 3.4 },
-        91.5
+        93.5
       );
       tl.fromTo(
         ".progress-rail i",
@@ -376,6 +406,7 @@ export default function Experience() {
     <div ref={root}>
       <Loader />
       <TopBar />
+      <SoundToggle />
       {/* If WebGL/the canvas itself fails, keep the page (text, links,
           scroll journey) alive over a calm sky gradient instead of
           crashing to an error screen. Scene groups have their own
@@ -432,14 +463,14 @@ export default function Experience() {
 
       {/* Interior hall */}
       <section className="overlay ov-hall">
-        <div className="label">Inside</div>
+        <div className="label">Inside the palace</div>
         <h2>
-          Everything in here was built for <span className="accent-it">someone</span>
+          Seven rooms, everything built for <span className="accent-it">someone</span>
         </h2>
         <p className="lede">
-          A movie platform for people who can never decide what to watch. A
-          job board for freshers tired of “experience required”. A music site,
-          a tournament home — each one shipped, live, and used.
+          Projects, movies, my office, my story, services and contact —
+          room by room, then the guestbook under the stars. Everything in
+          here was shipped, live, and used.
         </p>
       </section>
 
@@ -467,6 +498,70 @@ export default function Experience() {
               ? " · the wall that became CineOrbit"
               : ""}
           </div>
+        </div>
+      </section>
+
+      {/* Room 3 office */}
+      <section className="overlay ov-office">
+        <div className="label">Room 3 · My office</div>
+        <h2>
+          Aiman Uddin <span className="accent-it">Siam</span>
+        </h2>
+        <p className="lede">
+          Web developer in Chattogram, Bangladesh. I build fast, modern
+          websites for businesses — React and Next.js, from first sketch to
+          a live site your customers can actually use.
+        </p>
+      </section>
+
+      {/* Room 4 history + skills */}
+      <section className="overlay ov-history">
+        <div className="label">Room 4 · History &amp; skills</div>
+        <h2>
+          Navy to <span className="accent-it">code</span>, step by step
+        </h2>
+        <p className="lede">
+          Bangladesh Navy (2021–2024), Programming Hero, a paid web dev
+          internship at Growthly IT — now building live sites as a freelancer.
+          React, Next.js, TypeScript, Tailwind, Supabase, Three.js.
+        </p>
+      </section>
+
+      {/* Room 5 services */}
+      <section className="overlay ov-services">
+        <div className="label">Room 5 · Services</div>
+        <h2>
+          Honest work, <span className="accent-it">honest prices</span>
+        </h2>
+        <p className="lede">
+          Business website from $80. Bug fixes from $30. Full-stack apps
+          with auth and databases from $80 — fixed price, agreed up front.
+        </p>
+      </section>
+
+      {/* Room 6 contact */}
+      <section className="overlay ov-contact">
+        <div className="label">Room 6 · Contact</div>
+        <h2>
+          Tell me about <span className="accent-it">yours</span>
+        </h2>
+        <p className="lede">
+          ausiaam83@gmail.com · Fiverr: aimanuddin · Telegram: @au_siaam.
+          I reply within a day with a straight plan and a fair price.
+        </p>
+        <div
+          className="cta-row"
+          style={{ pointerEvents: section === "contact" ? "auto" : "none" }}
+        >
+          <a className="pill" href={`mailto:${links.email}?subject=My%20website%20project`}>
+            Email me
+          </a>
+          <a className="pill ghost" href={links.fiverr} target="_blank" rel="noreferrer">
+            Hire me on Fiverr
+          </a>
+          <a className="pill ghost" href="https://t.me/au_siaam" target="_blank" rel="noreferrer">
+            Telegram
+          </a>
         </div>
       </section>
 
@@ -519,7 +614,7 @@ export default function Experience() {
               {[0, 1].map((copy) => (
                 <div className="credits-run" key={copy} aria-hidden={copy === 1}>
                   {([
-                    ["The Church", "Ruined Church — drvrstudio (CC BY 4.0) · Slate Stepping Stones — Oyugi Mark (CC BY 4.0) · Street Lamp — kotelev · Wooden Park Bench — TheMadraver"],
+                    ["The Palace", "Low Poly Black Castle — Bl4ckGh0st (CC BY 4.0) · Slate Stepping Stones — Oyugi Mark (CC BY 4.0) · Street Lamp — kotelev · Wooden Park Bench — TheMadraver · Ambient sound synthesized in-browser"],
                     ["Nature", "Sakura tree — TatianaDevos (CC BY-NC-ND 4.0) · Pine Tree — Wersaus33 · Coconut Palm — iGauravRajput · Generic grass — Aartee · Grass — Cosmic_dust · Simple grass chunks — 3dhdscan · Flower — alexerhart · Flowering Plant — yanix · Free Rock Assets Pack — JonhGillessen"],
                     ["The Hall", "Wooden Floor Texture — JennyB · Metal hanging lantern — Qwert Models · Old table — EricKos · Mosswood chair — iGauravRajput · Victorian Bookshelf — Jonnie"],
                     ["Sky & Flight", "Starry night sky — Aliaksandr.melas · moon — Waiz · Stylized clouds — lavakongen · Pink Beach Skybox — skybox3dArchitect · Low Poly Airliner — Mauro3D · Birds — Zacxophone (Sketchfab Standard)"],
