@@ -185,6 +185,53 @@ function SoundToggle() {
   );
 }
 
+type Quality = "high" | "low";
+function detectQuality(): Quality {
+  try {
+    const saved = localStorage.getItem("aiman-graphics");
+    if (saved === "high" || saved === "low") return saved;
+  } catch { /* ignore */ }
+  const nav = navigator as Navigator & { deviceMemory?: number; connection?: { saveData?: boolean; effectiveType?: string } };
+  const mem = nav.deviceMemory ?? 8;
+  const cores = nav.hardwareConcurrency ?? 8;
+  const conn = nav.connection;
+  const mobile = window.innerWidth < 820;
+  // Low-end phones/tablets start in Low so the palace stays smooth;
+  // the visitor can switch to High any time (choice is remembered).
+  if (mem <= 4 || cores <= 4 || conn?.saveData || /2g|3g/.test(conn?.effectiveType ?? "")) return "low";
+  if (mobile && (mem <= 6 || cores <= 6)) return "low";
+  return "high";
+}
+
+function LaptopDesktop({ open, onClose }: { open: boolean; onClose: () => void }) {
+  if (!open) return null;
+  return (
+    <div className="laptop-desktop-backdrop" onClick={onClose} role="dialog" aria-modal="true" aria-label="Aiman's laptop">
+      <div className="laptop-desktop" onClick={(e) => e.stopPropagation()}>
+        <div className="laptop-desktop-bar">
+          <span className="ld-dot" /><span className="ld-dot" /><span className="ld-dot" />
+          <strong>AimanOS — my desk</strong>
+          <button className="laptop-desktop-close" onClick={onClose} aria-label="Close laptop">✕</button>
+        </div>
+        <p className="laptop-desktop-sub">You opened my laptop. Pick a project, or say hello:</p>
+        <div className="laptop-desktop-grid">
+          {projects.map((pr) => (
+            <a key={pr.name} href={pr.url} target="_blank" rel="noreferrer">
+              <strong>{pr.name}</strong><span>{pr.kind}</span>
+            </a>
+          ))}
+        </div>
+        <div className="laptop-desktop-links">
+          <a href={`mailto:${links.email}?subject=My%20website%20project`}>Email me</a>
+          <a href={links.fiverr} target="_blank" rel="noreferrer">Hire me on Fiverr</a>
+          <a href="https://t.me/au_siaam" target="_blank" rel="noreferrer">Telegram</a>
+          <a href={links.github} target="_blank" rel="noreferrer">GitHub</a>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function Guestbook({ interactive }: { interactive: boolean }) {
   const [stars, setStars] = useState<StarEntry[]>(seedStars);
   const [name, setName] = useState("");
@@ -298,6 +345,40 @@ export default function Experience() {
     () => typeof window !== "undefined" && window.innerWidth < 820,
     []
   );
+  const [quality, setQuality] = useState<Quality>("high");
+  const [laptopOpen, setLaptopOpen] = useState(false);
+  const baseDpr = quality === "low" ? 0.75 : mobile ? 1 : 1.25;
+  const [dpr, setDpr] = useState(1);
+  useEffect(() => { setQuality(detectQuality()); }, []);
+  useEffect(() => { setDpr(baseDpr); }, [baseDpr]);
+  // Adaptive: if frames stay slow, step resolution down (never below
+  // 0.6) so scrolling stays smooth on weak GPUs. Resets on toggle.
+  useEffect(() => {
+    let frames = 0, last = performance.now(), raf = 0, stopped = false;
+    const tick = (now: number) => {
+      if (stopped) return;
+      frames++;
+      if (now - last >= 2000) {
+        const fps = (frames * 1000) / (now - last);
+        frames = 0; last = now;
+        if (fps < 34) setDpr((d) => Math.max(0.6, Math.round((d - 0.15) * 100) / 100));
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => { stopped = true; cancelAnimationFrame(raf); };
+  }, [quality]);
+  useEffect(() => {
+    const open = () => setLaptopOpen(true);
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setLaptopOpen(false); };
+    window.addEventListener("laptop-open", open);
+    window.addEventListener("keydown", esc);
+    return () => { window.removeEventListener("laptop-open", open); window.removeEventListener("keydown", esc); };
+  }, []);
+  const chooseQuality = (q: Quality) => {
+    setQuality(q);
+    try { localStorage.setItem("aiman-graphics", q); } catch { /* ignore */ }
+  };
 
   useEffect(() => {
     gsap.registerPlugin(ScrollTrigger);
@@ -472,6 +553,15 @@ export default function Experience() {
       <Loader />
       <TopBar />
       <SoundToggle />
+      <div className="graphics-toggle" role="group" aria-label="Graphics quality">
+        <span>Graphics</span>
+        <button className={quality === "high" ? "on" : ""} onClick={() => chooseQuality("high")} aria-pressed={quality === "high"}>High</button>
+        <button className={quality === "low" ? "on" : ""} onClick={() => chooseQuality("low")} aria-pressed={quality === "low"}>Low</button>
+      </div>
+      <LaptopDesktop open={laptopOpen} onClose={() => setLaptopOpen(false)} />
+      {(section === "office" || section === "contact") && !laptopOpen && (
+        <button className="laptop-hint" onClick={() => setLaptopOpen(true)}>💻 Click the laptop on the desk</button>
+      )}
       {/* If WebGL/the canvas itself fails, keep the page (text, links,
           scroll journey) alive over a calm sky gradient instead of
           crashing to an error screen. Scene groups have their own
@@ -482,9 +572,10 @@ export default function Experience() {
       >
         <div className="canvas-wrap">
           <Canvas
-            shadows
-            dpr={mobile ? [1, 1] : [1, 1.25]}
-            gl={{ antialias: !mobile, powerPreference: "high-performance", stencil: false }}
+            key={quality}
+            shadows={quality === "high"}
+            dpr={dpr}
+            gl={{ antialias: quality === "high" && !mobile, powerPreference: "high-performance", stencil: false }}
             onCreated={({ gl }) => {
               gl.toneMappingExposure = 1.12;
               // Shadow map re-renders only when Rig asks (outdoors,
@@ -496,7 +587,7 @@ export default function Experience() {
             camera={{ fov: mobile ? 64 : 46, near: 0.1, far: 420, position: [0, 5.6, 27] }}
           >
             <Suspense fallback={null}>
-              <Scene mobile={mobile} />
+              <Scene mobile={mobile} lite={quality === "low"} />
             </Suspense>
           </Canvas>
         </div>

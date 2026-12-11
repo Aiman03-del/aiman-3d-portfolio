@@ -640,3 +640,24 @@ button { font-family: inherit; cursor: pointer; }
 
 .controls-hint{position:absolute;left:18px;bottom:18px;font:600 11px/1.4 Arial,sans-serif;letter-spacing:.08em;color:rgba(246,239,221,.85);background:rgba(26,18,12,.45);border:1px solid rgba(246,239,221,.3);border-radius:999px;padding:7px 13px;backdrop-filter:blur(6px)}
 @media (max-width:820px){.controls-hint{font-size:10px;max-width:62vw}}
+
+/* Graphics toggle + clickable laptop mini desktop */
+.graphics-toggle{position:fixed;left:18px;bottom:18px;z-index:60;display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:999px;border:1px solid rgba(246,239,221,.45);background:rgba(26,18,12,.55);color:#f6efdd;font:600 11px/1 Arial,sans-serif;letter-spacing:.08em;text-transform:uppercase;backdrop-filter:blur(6px)}
+.graphics-toggle button{border:0;border-radius:999px;padding:6px 10px;background:transparent;color:#f6efdd;font:inherit;cursor:pointer}
+.graphics-toggle button.on{background:#c96f2e;color:#fff}
+.laptop-hint{position:fixed;left:50%;bottom:76px;transform:translateX(-50%);z-index:59;border:1px solid rgba(246,239,221,.5);background:rgba(26,18,12,.72);color:#f6efdd;border-radius:999px;padding:9px 16px;font:600 13px/1 Arial,sans-serif;cursor:pointer;backdrop-filter:blur(6px)}
+.laptop-desktop-backdrop{position:fixed;inset:0;z-index:80;display:grid;place-items:center;background:rgba(10,8,6,.62);padding:18px}
+.laptop-desktop{width:min(560px,94vw);background:#f4efe4;color:#241a10;border-radius:16px;overflow:hidden;box-shadow:0 24px 70px rgba(0,0,0,.5);font-family:Arial,sans-serif}
+.laptop-desktop-bar{display:flex;align-items:center;gap:7px;background:#241a10;color:#f6efdd;padding:11px 14px}
+.ld-dot{width:11px;height:11px;border-radius:50%;background:#c96f2e}
+.ld-dot:nth-child(2){background:#c9973f}.ld-dot:nth-child(3){background:#2f7d5c}
+.laptop-desktop-bar strong{margin-left:8px;font-size:14px;letter-spacing:.04em}
+.laptop-desktop-close{margin-left:auto;border:0;background:transparent;color:#f6efdd;font-size:17px;cursor:pointer;padding:2px 6px}
+.laptop-desktop-sub{margin:16px 18px 10px;font-size:14px;color:#5a4a38}
+.laptop-desktop-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 18px}
+.laptop-desktop-grid a{display:flex;flex-direction:column;gap:3px;padding:14px;border:1px solid #ddd2bd;border-radius:12px;background:#fffdf7;color:#241a10;text-decoration:none}
+.laptop-desktop-grid a:hover{border-color:#c96f2e}
+.laptop-desktop-grid span{font-size:12px;color:#7a6a55}
+.laptop-desktop-links{display:flex;flex-wrap:wrap;gap:8px;padding:16px 18px 18px}
+.laptop-desktop-links a{padding:9px 13px;border-radius:999px;background:#241a10;color:#f6efdd;text-decoration:none;font-size:13px;font-weight:600}
+@media(max-width:820px){.graphics-toggle{left:12px;bottom:74px}.laptop-desktop-grid{grid-template-columns:1fr}}
